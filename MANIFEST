@@ -7,6 +7,7 @@ dist/docker/entrypoint.sh
 dist/docker/generate-env.sh
 dist/setup/apache.conf.in
 dist/setup/install-nictool.sh
+dist/setup/nt-export@.service.in
 dist/setup/tls-setup.sh
 docs/api.htm
 docs/apiindex.htm

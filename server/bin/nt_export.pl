@@ -173,10 +173,8 @@ sub get_db_creds_from_nictoolserver_conf {
             }
         }
 
-        # clean up the path
-        $file =~ s%/[^/]+/../%/%g;
+        $file =~ s%/[^/]+/\.\./%/%g;
 
-        # Unable to locate the config file
         return if !$file;
     }
 
@@ -184,19 +182,40 @@ sub get_db_creds_from_nictoolserver_conf {
         print "nsid $nsid " if $nsid;
         print "reading DB settings from $file\n";
     }
-    my $contents = `cat $file`;
 
-    if ( !$dsn ) {
-        ($dsn) = $contents =~ m/['"](DBI:.*?)["']/;
+    my %conf = read_nictoolserver_conf($file) or return;
+    $dsn     ||= $conf{dsn};
+    $db_user ||= $conf{db_user};
+    $db_pass ||= $conf{db_pass};
+}
+
+sub read_nictoolserver_conf {
+    my $file = shift;
+
+    open my $fh, '<', $file or do {
+        warn "unable to read $file: $!\n";
+        return;
+    };
+    my $code = do { local $/; <$fh> };
+    close $fh;
+
+    # The conf is mod_perl startup code that computes the DB settings (from
+    # env vars, in the .dist version). Run it for those settings, but without
+    # the Apache-only modules it loads or the connection it opens.
+    $code =~ s/^\s*use\s+[\w:]+[^;]*;//mg;
+    $code =~ s/^\s*Apache::DBI->connect_on_init\b.*?;//msg;
+
+    local ( $NicToolServer::dsn, $NicToolServer::db_user, $NicToolServer::db_pass );
+    if ( !eval "package NicToolServer::Conf; $code; 1" ) {
+        warn "unable to read DB settings from $file: $@";
+        return;
     }
 
-    if ( !$db_user ) {
-        ($db_user) = $contents =~ m/db_user\s+=\s+'(\w+)'/;
-    }
-
-    if ( !$db_pass ) {
-        ($db_pass) = $contents =~ m/db_pass\s+=\s+'(.*)?'/;
-    }
+    return (
+        dsn     => $NicToolServer::dsn,
+        db_user => $NicToolServer::db_user,
+        db_pass => $NicToolServer::db_pass,
+    );
 }
 
 sub graceful_exit {
@@ -212,9 +231,11 @@ sub usage {
 
   $0 -nsid <N> [-daemon] [-force] [-verbose] [-incremental] [--conf FILE]
 
-If nt_export is unable to automatically locate/access nictoolserver.conf,
-you can specify --conf with the path to the file. In addition, you may
-specify the database connection properties manually:
+nt_export reads the database settings from nictoolserver.conf, which
+takes them from the NICTOOL_DB_USER, NICTOOL_DB_USER_PASSWORD, and related
+environment variables. If nt_export is unable to automatically locate/access
+nictoolserver.conf, you can specify --conf with the path to the file. In
+addition, you may specify the database connection properties manually:
 
    -dsn   DBI:mysql:database=nictool;host=127.0.0.1;port=3306
    -user  root
