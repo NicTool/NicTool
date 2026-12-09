@@ -131,7 +131,7 @@ $dbh->do("DROP USER IF EXISTS '$db_user'\@'$user_host'");
 
 # Try mysql_native_password first (MySQL 8.0+), fall back for MariaDB
 my $created = $dbh->do(
-    "CREATE USER '$db_user'\@'$user_host' IDENTIFIED WITH mysql_native_password BY $q_pass");
+    "CREATE USER '$db_user'\@'$user_host' IDENTIFIED BY $q_pass");
 if ( !$created ) {
     $dbh->do("CREATE USER '$db_user'\@'$user_host' IDENTIFIED BY $q_pass");
 }
