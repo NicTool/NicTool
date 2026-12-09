@@ -54,6 +54,32 @@ if [ -f "$ENVVARS" ]; then
     done
 fi
 
+if [ -d /run/systemd/system ]; then
+    echo "==> Installing nt-export@.service"
+    sed "s|%%NT_DIR%%|${NT_DIR}|g" "$SCRIPT_DIR/nt-export@.service.in" \
+        > /etc/systemd/system/nt-export@.service
+
+    ENVFILE=/etc/nictool/nictool.env
+    if [ ! -f "$ENVFILE" ]; then
+        echo "    writing $ENVFILE"
+        mkdir -p /etc/nictool
+        (
+            umask 077
+            : > "$ENVFILE"
+            for var in DB_ENGINE DB_HOSTNAME DB_PORT DB_SSL \
+                       NICTOOL_DB_NAME NICTOOL_DB_USER NICTOOL_DB_USER_PASSWORD; do
+                val=$(eval printf %s "\"\${$var:-}\"")
+                if [ -n "$val" ]; then
+                    esc=$(printf %s "$val" | sed 's/[\\"$`]/\\&/g')
+                    printf '%s="%s"\n' "$var" "$esc" >> "$ENVFILE"
+                fi
+            done
+        )
+    fi
+    systemctl daemon-reload
+    echo "    per nameserver: set WorkingDirectory with systemctl edit nt-export@<nsid>, then enable it"
+fi
+
 # Set up TLS certificates
 echo "==> Setting up TLS"
 "$SCRIPT_DIR/tls-setup.sh"

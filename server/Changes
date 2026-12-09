@@ -1,5 +1,12 @@
 Revision history for NicToolServer
 
+Unreleased
+
+* Fixes
+    * nt_export: read DB settings from the env-based nictoolserver.conf
+* Updates & Changes
+    * dist: add nt-export@.service, one instance per nameserver
+
 2.42    2026.10.17
 
 * Security

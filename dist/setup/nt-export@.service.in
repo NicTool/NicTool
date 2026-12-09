@@ -1,0 +1,29 @@
+# One instance per nameserver, named by its nsid. Exports are written to
+# data-<nameserver name> in the working directory, so give each instance its
+# own, then enable it:
+#   systemctl edit nt-export@3
+#     [Service]
+#     WorkingDirectory=/opt/ns/ns3.example.com
+#   systemctl enable --now nt-export@3
+[Unit]
+Description=NicTool export for nameserver %i
+After=network-online.target mysql.service mariadb.service
+Wants=network-online.target
+# a DB outage makes every run exit 2 at once; keep retrying rather than give up
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=nictool
+Group=nictool
+EnvironmentFile=/etc/nictool/nictool.env
+Environment=PERL5LIB=%%NT_DIR%%/server/lib
+ExecStart=/usr/bin/perl %%NT_DIR%%/server/bin/nt_export.pl -daemon -pfextra -nsid %i -conf %%NT_DIR%%/server/lib/nictoolserver.conf
+# -daemon exports once, sleeps out the nameserver's export_interval, and exits:
+# 0 = nothing to export, 1 = exported, 2 = error
+SuccessExitStatus=1
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
