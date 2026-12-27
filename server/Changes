@@ -4,8 +4,11 @@ Unreleased
 
 * Fixes
     * nt_export: read DB settings from the env-based nictoolserver.conf
+    * nt_export: refuse a coredns or native nameserver, which NicTool 3 publishes
 * Updates & Changes
     * dist: add nt-export@.service, one instance per nameserver
+    * upgrade 2.43: the schema NicTool 3 shares, so both run against one database
+    * zone record: store names lowercase, as NicTool 3 does
 
 2.42    2026.10.17
 

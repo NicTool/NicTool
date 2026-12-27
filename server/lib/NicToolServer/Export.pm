@@ -679,8 +679,15 @@ sub set_active_nameserver {
     $self->{export_format} = $self->{ns_ref}{export_format};
 }
 
+# NicTool 3 publishes these itself
+our %V3_ONLY = map { $_ => 1 } qw/ coredns native /;
+
 sub load_export_class {
     my $self = shift;
+
+    if ( $V3_ONLY{ $self->{export_format} } ) {
+        die "nameserver $self->{ns_id} is a $self->{export_format} nameserver, which NicTool 3 publishes\n";
+    }
 
     if ( $self->{export_format} =~ /^(djbdns|tinydns)$/ ) {
         require NicToolServer::Export::tinydns;

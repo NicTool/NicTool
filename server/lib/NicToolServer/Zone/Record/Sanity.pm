@@ -77,6 +77,7 @@ sub new_or_edit_basic_verify {
     my $zone_text = $z->{zone};
 
     $self->_expand_shortcuts( $data, $zone_text );    # expand @ and & shortcuts
+    _lowercase_names($data);
 
     # A name in the zone takes the zone's own spelling, which _valid_name and
     # Export/Base.pm compare exactly. Recovered log rows can hold another.
@@ -251,6 +252,26 @@ sub _name_collision {
             last;
         }
     }
+}
+
+# RFC 4343: names match without regard to ASCII case. NicTool 3 stores them
+# lowercase and compares them exactly (upgrade 2.43 lowercased those stored).
+# An escape (\X or \DDD) stands for the byte written, so a value with one, or
+# with a non-ASCII byte, keeps its spelling.
+my %name_rdata = map { $_ => 1 } qw/ CNAME DNAME HTTPS MX NS NSEC NXT PTR SRV SVCB /;
+
+sub _lowercase_names {
+    my ($data) = @_;
+    my $foldable = sub { defined $_[0] && $_[0] !~ /\\|[^ -~]/ };
+
+    $data->{name} = lc $data->{name} if $foldable->( $data->{name} );
+
+    my $type = $data->{type} // '';
+    my $address_is_name = $name_rdata{$type}
+        || ( $type eq 'IPSECKEY' && ( $data->{priority} // '' ) eq '3' );
+    $data->{address} = lc $data->{address} if $address_is_name && $foldable->( $data->{address} );
+    $data->{description} = lc $data->{description}
+        if $type eq 'NAPTR' && $foldable->( $data->{description} );
 }
 
 sub _expand_shortcuts {

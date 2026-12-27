@@ -18,6 +18,11 @@ CREATE TABLE nt_nameserver(
     export_serials      tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
     export_status       varchar(255) NULL DEFAULT NULL,
     deleted             TINYINT(1) UNSIGNED DEFAULT 0 NOT NULL,
+# NicTool 3 configures its nameservers in these, and 2.x leaves them alone
+    listen              JSON NULL DEFAULT NULL,
+    publisher           JSON NULL DEFAULT NULL,
+    transport           JSON NULL DEFAULT NULL,
+    dnssec              JSON NULL DEFAULT NULL,
     PRIMARY KEY (`nt_nameserver_id`),
     KEY `nt_nameserver_idx1` (`name`),
     KEY `nt_nameserver_idx2` (`deleted`),
@@ -56,7 +61,8 @@ CREATE TABLE `nt_nameserver_export_type` (
     `name`   varchar(16) NOT NULL DEFAULT '',
     `descr`  varchar(56) NOT NULL DEFAULT '',
     `url`    varchar(128) DEFAULT NULL,
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `name` (`name`)
 ) DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO `nt_nameserver_export_type` (`id`, `name`, `descr`, `url`)
@@ -67,7 +73,9 @@ VALUES (1,'djbdns','djbdns (tinydns & axfrdns)','cr.yp.to/djbdns.html'),
        (5,'bind-nsupdate','BIND (nsupdate protocol)',''),
        (6,'nsd','Name Server Daemon (NSD)','www.nlnetlabs.nl/projects/nsd/'),
        (7,'dynect','DynECT Standard DNS','dyn.com/managed-dns/'),
-       (8,'knot','Knot DNS','www.knot-dns.cz');
+       (8,'knot','Knot DNS','www.knot-dns.cz'),
+       (9,'coredns','CoreDNS','coredns.io'),
+       (10,'native','NicTool (in-process)','nictool.com');
 
 INSERT INTO nt_nameserver(nt_group_id, name, ttl, description, address, 
   export_type_id, logdir, datadir, export_interval) values (1,'ns1.example.com.',86400,'ns east',
