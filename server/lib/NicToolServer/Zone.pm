@@ -57,7 +57,7 @@ sub pack_nameservers {
     my @nsids = $self->dbix->query( $query, $data->{nt_zone_id} )->flat;
     return [] if scalar @nsids == 0;
 
-    my $sql = "SELECT nt_nameserver.*,nt_zone.nt_zone_id FROM nt_nameserver,nt_zone
+    my $sql = "SELECT " . $self->nameserver_columns('nt_nameserver') . ",nt_zone.nt_zone_id FROM nt_nameserver,nt_zone
         WHERE nt_nameserver.nt_nameserver_id IN ("
         . join( ',', @nsids ) . ") AND nt_zone.nt_zone_id = ?";
     $data->{nameservers} = $self->exec_query( $sql, $data->{nt_zone_id} );

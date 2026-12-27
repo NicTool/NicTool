@@ -1476,6 +1476,16 @@ sub escape {
     return $toencode;
 }
 
+# The nameserver columns 2.x reads. NicTool 3 keeps its nameserver config,
+# credentials included, in more columns of the same table, and an API
+# response must never carry them.
+sub nameserver_columns {
+    my ( $self, $table ) = @_;
+    return join ', ', map {"$table.$_"} qw/ nt_nameserver_id nt_group_id name ttl description
+        address address6 remote_login export_type_id logdir datadir export_interval
+        export_serials export_status deleted /;
+}
+
 sub exec_query {
     my $self = shift;
     my ( $query, $params, $extra ) = @_;
