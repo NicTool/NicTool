@@ -349,28 +349,61 @@ sub _summary_tables_2_43 {
         zone_record_summary zone_record_current_summary /;
 }
 
-# RFC 4343: names match without regard to ASCII case. NicTool 3 stores them
-# lowercase and compares them exactly, whatever the column's collation. An escape (\X or \DDD) stands for the
-# byte written and LOWER() folds beyond ASCII, so a value with either keeps
-# its spelling, for an admin to fix by hand.
+# RFC 4343: names match without regard to ASCII case, and an escape (\X or
+# \DDD) stands for the byte written. NicTool 3 stores names lowercase and
+# compares them exactly, whatever the column's collation. LOWER() folds
+# beyond ASCII and ignores escapes, so it folds only a plain ASCII value.
 sub _foldable_2_43 {
     my ($col) = @_;
     return "CAST($col AS BINARY) <> CAST(LOWER($col) AS BINARY)"
         . " AND INSTR($col, CHAR(92)) = 0 AND $col NOT REGEXP '[^ -~]'";
 }
 
+# Works on the stored bytes: in UTF-8 no byte of a non-ASCII character is A-Z.
+sub _fold_name_2_43 {
+    my ($name) = @_;
+    $name =~ s/(\\(?:[0-9]{3}|.))|([A-Z]+)/defined $1 ? $1 : lc $2/gse;
+    return $name;
+}
+
 # the rdata columns that hold nothing but a domain name: address for CNAME 5,
 # DNAME 39, HTTPS 65, MX 15, NS 2, NSEC 47, NXT 30, PTR 12, SRV 33, SVCB 64,
 # and IPSECKEY 45 when its gateway type (priority) is 3; description for
-# NAPTR 35, its replacement
+# NAPTR 35, its replacement. RRSIG packs its signer's name into address beside
+# a signature whose case matters, so it keeps its spelling.
 sub _name_rdata_2_43 {"type_id IN (2, 5, 12, 15, 30, 33, 39, 47, 64, 65) OR (type_id = 45 AND priority = 3)"}
 
-sub _records_to_lower_2_43 {
+sub _name_columns_2_43 {
     return (
-        name        => _foldable_2_43('name'),
-        address     => "(" . _name_rdata_2_43() . ") AND " . _foldable_2_43('address'),
-        description => "type_id = 35 AND " . _foldable_2_43('description'),
+        name        => '1 = 1',
+        address     => "(" . _name_rdata_2_43() . ")",
+        description => "type_id = 35",
     );
+}
+
+sub _records_to_lower_2_43 {
+    my %where = _name_columns_2_43();
+    return map { $_ => "$where{$_} AND " . _foldable_2_43($_) } keys %where;
+}
+
+# [column, folded hex, nt_zone_record_id] for each value LOWER() can't fold.
+# HEX() carries the bytes past the connection's character set unchanged.
+sub _escaped_to_lower_2_43 {
+    my %where = _name_columns_2_43();
+    my @fix;
+    for my $col ( sort keys %where ) {
+        my @rows = $dbh->query(
+            "SELECT nt_zone_record_id, HEX($col) FROM nt_zone_record
+              WHERE $where{$col} AND (INSTR($col, CHAR(92)) > 0 OR $col REGEXP '[^ -~]')"
+        )->arrays;
+        for my $row (@rows) {
+            my ( $id, $hex ) = @$row;
+            my $bytes  = pack 'H*', $hex;
+            my $folded = _fold_name_2_43($bytes);
+            push @fix, [ $col, unpack( 'H*', $folded ), $id ] if $folded ne $bytes;
+        }
+    }
+    return @fix;
 }
 
 sub _index_exists {
@@ -399,6 +432,7 @@ sub _sql_test_2_43 {
         my ($pending) = _try_list("SELECT COUNT(*) FROM nt_zone_record WHERE $cond");
         return 0 if $pending;
     }
+    return 0 if _escaped_to_lower_2_43();
     return $r >= 2.43 ? 1 : 0;
 }
 
@@ -446,6 +480,15 @@ sub _sql_2_43 {
     my %lower = _records_to_lower_2_43();
     $sql .= "UPDATE nt_zone_record SET $_ = LOWER($_), `timestamp` = `timestamp` WHERE $lower{$_};\n"
         for qw/ name address description /;
+
+    # values hold ';' and whitespace the driver would split and collapse
+    for my $fix ( _escaped_to_lower_2_43() ) {
+        my ( $col, $hex, $id ) = @$fix;
+        $dbh->query(
+            "UPDATE nt_zone_record SET $col = UNHEX(?), `timestamp` = `timestamp`
+              WHERE nt_zone_record_id = ?", $hex, $id
+        ) or die DBIx::Simple->error;
+    }
 
     return $sql . <<EO_SQL_2_43;
 INSERT IGNORE INTO nt_nameserver_export_type (name, descr, url)

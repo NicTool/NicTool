@@ -44,8 +44,9 @@ sub edit_zone_record {
 
     $data->{nt_zone_id} = $zr->{nt_zone_id};
 
-    # name too: without it an edit that omits the name finds no RRset to keep in step
-    foreach (qw/ type address name /) {
+    # name too: without it an edit that omits the name finds no RRset to keep in
+    # step. priority and description: _lowercase_names reads them.
+    foreach (qw/ type address name priority description /) {
         $data->{$_} = $zr->{$_} if !exists $data->{$_};
     }
 
@@ -254,24 +255,29 @@ sub _name_collision {
     }
 }
 
-# RFC 4343: names match without regard to ASCII case. NicTool 3 stores them
-# lowercase and compares them exactly (upgrade 2.43 lowercased those stored).
-# An escape (\X or \DDD) stands for the byte written, so a value with one, or
-# with a non-ASCII byte, keeps its spelling.
+# RFC 4343: names match without regard to ASCII case, and an escape (\X or
+# \DDD) stands for the byte written. NicTool 3 stores names lowercase and
+# compares them exactly. RRSIG packs its signer's name beside a signature
+# whose case matters, so it keeps its spelling.
 my %name_rdata = map { $_ => 1 } qw/ CNAME DNAME HTTPS MX NS NSEC NXT PTR SRV SVCB /;
+
+sub lowercase_name {
+    my ($name) = @_;
+    return $name if !defined $name;
+    $name =~ s/(\\(?:[0-9]{3}|.))|([A-Z]+)/defined $1 ? $1 : lc $2/gse;
+    return $name;
+}
 
 sub _lowercase_names {
     my ($data) = @_;
-    my $foldable = sub { defined $_[0] && $_[0] !~ /\\|[^ -~]/ };
 
-    $data->{name} = lc $data->{name} if $foldable->( $data->{name} );
+    $data->{name} = lowercase_name( $data->{name} );
 
-    my $type = $data->{type} // '';
+    my $type            = $data->{type} // '';
     my $address_is_name = $name_rdata{$type}
         || ( $type eq 'IPSECKEY' && ( $data->{priority} // '' ) eq '3' );
-    $data->{address} = lc $data->{address} if $address_is_name && $foldable->( $data->{address} );
-    $data->{description} = lc $data->{description}
-        if $type eq 'NAPTR' && $foldable->( $data->{description} );
+    $data->{address}     = lowercase_name( $data->{address} )     if $address_is_name;
+    $data->{description} = lowercase_name( $data->{description} ) if $type eq 'NAPTR';
 }
 
 sub _expand_shortcuts {

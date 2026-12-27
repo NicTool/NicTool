@@ -245,9 +245,10 @@ sub exec_query {
 sub export {
     my $self = shift;
 
-    $self->preflight or return 0;
+    # load_export_class refuses a NicTool 3 nameserver before preflight logs an export
     $self->get_active_nameservers();
     $self->load_export_class();
+    $self->preflight or return 0;
 
     if ( $self->{force} ) {
         $self->elog("forced");
@@ -685,8 +686,9 @@ our %V3_ONLY = map { $_ => 1 } qw/ coredns native /;
 sub load_export_class {
     my $self = shift;
 
-    if ( $V3_ONLY{ $self->{export_format} } ) {
-        die "nameserver $self->{ns_id} is a $self->{export_format} nameserver, which NicTool 3 publishes\n";
+    if ( $V3_ONLY{ $self->{export_format} // '' } ) {
+        die
+            "nameserver $self->{ns_id} is a $self->{export_format} nameserver, which NicTool 3 publishes\n";
     }
 
     if ( $self->{export_format} =~ /^(djbdns|tinydns)$/ ) {
