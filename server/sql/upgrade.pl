@@ -182,6 +182,17 @@ sub heal {
             VALUES (8,'knot','Knot DNS','www.knot-dns.cz')" ]
         if defined $knot && !$knot;
 
+    # releases before 2.35 didn't quote `rank`, reserved since MySQL 8.0.2, so
+    # new_group's inserts failed and nobody above the group could access it
+    if ( my @links = _missing_subgroup_links() ) {
+        my %groups = map { $_->[1] => 1 } @links;
+        push @heals,
+            [ "restore missing nt_group_subgroups rows for group(s) "
+                . join( ', ', sort { $a <=> $b } keys %groups ),
+              "INSERT INTO nt_group_subgroups (nt_group_id, nt_subgroup_id, `rank`) VALUES "
+                . join( ', ', map { '(' . join( ',', @$_ ) . ')' } @links ) ];
+    }
+
     return if !@heals;
 
     print "applying schema repairs\n";
@@ -192,6 +203,27 @@ sub heal {
         _execute($sql);
     }
     print "\n";
+}
+
+# [ancestor, group, rank] for each ancestor, by nt_group.parent_group_id, that
+# nt_group_subgroups lacks. Ranks match Group.pm add_to_group_subgroups.
+sub _missing_subgroup_links {
+    my %parent = _try_list("SELECT nt_group_id, parent_group_id FROM nt_group");
+    my %linked = map { $_ => 1 }
+        _try_list("SELECT CONCAT(nt_group_id, ':', nt_subgroup_id) FROM nt_group_subgroups");
+
+    my @missing;
+    for my $gid ( sort { $a <=> $b } keys %parent ) {
+        my %seen     = ( $gid => 1 );
+        my $rank     = 1000;
+        my $ancestor = $parent{$gid};
+        while ( $ancestor && exists $parent{$ancestor} && !$seen{$ancestor}++ ) {
+            push @missing, [ $ancestor, $gid, $rank ] if !$linked{"$ancestor:$gid"};
+            $ancestor = $parent{$ancestor};
+            $rank--;
+        }
+    }
+    return @missing;
 }
 
 # Rows written before strict sql_mode (the MySQL 8 default) can hold zero
