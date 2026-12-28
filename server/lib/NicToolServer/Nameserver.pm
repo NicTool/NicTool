@@ -197,7 +197,10 @@ sub move_nameservers {
 
     my $new_group = $self->NicToolServer::Group::find_group( $data->{nt_group_id} );
 
-    my $sql = "SELECT " . $self->nameserver_columns('ns') . ", g.name AS old_group_name FROM nt_nameserver ns, nt_group g "
+    my $sql =
+          "SELECT "
+        . $self->nameserver_columns('ns')
+        . ", g.name AS old_group_name FROM nt_nameserver ns, nt_group g "
         . "WHERE ns.nt_group_id = g.nt_group_id AND nt_nameserver_id IN(??)";
 
     my @ns_list     = split( ',', $data->{nameserver_list} );
@@ -238,16 +241,21 @@ sub get_nameserver {
         error_msg  => $self->{dbh}->errstr,
         };
 
-    return {
-        %{ $nameservers->[0] },
-        error_code => 200,
-        error_msg  => 'OK',
-        }
-        if $nameservers->[0];
-
-    return {
+    my $ns = $nameservers->[0]
+        or return {
         error_code => 601,
         error_msg  => 'No nameserver with that ID found',
+        };
+
+    # The API asks no read access of get_nameserver: zone and group pages name
+    # the nameservers they use, wherever those live.
+    delete $ns->{remote_login}
+        if !$self->get_access_permission( 'NAMESERVER', $data->{nt_nameserver_id}, 'read' );
+
+    return {
+        %$ns,
+        error_code => 200,
+        error_msg  => 'OK',
     };
 }
 
@@ -399,7 +407,10 @@ sub log_nameserver {
 
 sub find_nameserver {
     my ( $self, $nt_nameserver_id ) = @_;
-    my $sql = "SELECT " . $self->nameserver_columns('nt_nameserver') . " FROM nt_nameserver WHERE nt_nameserver_id=?";
+    my $sql =
+          "SELECT "
+        . $self->nameserver_columns('nt_nameserver')
+        . " FROM nt_nameserver WHERE nt_nameserver_id=?";
     my $nameservers = $self->exec_query( $sql, $nt_nameserver_id )
         or return {};
     return $nameservers->[0];

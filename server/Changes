@@ -4,6 +4,7 @@ Unreleased
 
 * Fixes
     * nt_export: read DB settings from the env-based nictoolserver.conf
+    * get_nameserver: withhold remote_login outside its group, #382
     * nt_export: refuse a coredns or native nameserver, which NicTool 3 publishes, #382
 * Updates & Changes
     * dist: add nt-export@.service, one instance per nameserver
