@@ -225,7 +225,7 @@ NicToolServer::User::Sanity - sanity tests for nictool users
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 

@@ -1,13 +1,15 @@
 Revision history for NicToolServer
 
-Unreleased
+2.43    2026.12.28
 
-* Fixes
-    * nt_export: read DB settings from the env-based nictoolserver.conf
+* Security
     * get_nameserver, get_zone: withhold remote_login outside its group, #382
+* Fixes
+    * nt_export: read DB settings from the env-based nictoolserver.conf, #381
     * nt_export: refuse a coredns or native nameserver, which NicTool 3 publishes, #382
+    * create_tables: create the DB user with MySQL's default auth plugin, #380
 * Updates & Changes
-    * dist: add nt-export@.service, one instance per nameserver
+    * dist: add nt-export@.service, one instance per nameserver, #381
     * upgrade 2.43: the schema NicTool 3 shares, so both run against one database, #382
     * zone record: store names lowercase, as NicTool 3 does, #382
 

@@ -71,7 +71,7 @@ NicToolServer::Client - an RPC::XML implementation
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 
