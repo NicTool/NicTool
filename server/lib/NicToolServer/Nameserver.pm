@@ -247,13 +247,8 @@ sub get_nameserver {
         error_msg  => 'No nameserver with that ID found',
         };
 
-    # The API asks no read access of get_nameserver: zone and group pages name
-    # the nameservers they use, wherever those live.
-    delete $ns->{remote_login}
-        if !$self->get_access_permission( 'NAMESERVER', $data->{nt_nameserver_id}, 'read' );
-
     return {
-        %$ns,
+        %{ $self->redact_nameserver($ns) },
         error_code => 200,
         error_msg  => 'OK',
     };

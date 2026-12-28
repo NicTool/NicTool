@@ -1486,6 +1486,15 @@ sub nameserver_columns {
         export_serials export_status deleted /;
 }
 
+# get_nameserver and get_zone ask no read access of a nameserver: zone and
+# group pages name the nameservers they use, wherever those live.
+sub redact_nameserver {
+    my ( $self, $ns ) = @_;
+    delete $ns->{remote_login}
+        if !$self->get_access_permission( 'NAMESERVER', $ns->{nt_nameserver_id}, 'read' );
+    return $ns;
+}
+
 sub exec_query {
     my $self = shift;
     my ( $query, $params, $extra ) = @_;
