@@ -49,11 +49,8 @@ jobs:
           fi
           echo "version=$CURRENT" >> "$GITHUB_OUTPUT"
 
+          # a release PR may have bumped it already: the release then tags HEAD
           NEW="${{ inputs.version }}"
-          if [ "$CURRENT" = "$NEW" ]; then
-            echo "::error::Version $NEW is already the current version"
-            exit 1
-          fi
 
           OLDEST=$(printf '%s\n%s\n' "$CURRENT" "$NEW" | sort -V | head -n1)
           if [ "$OLDEST" != "$CURRENT" ]; then
@@ -163,6 +160,7 @@ jobs:
           perl-version: '5.38'
 
       - name: Bump version
+        if: needs.preflight.outputs.current-version != inputs.version
         run: |
           chmod +x .release/version-bump.sh
           .release/version-bump.sh "${{ needs.preflight.outputs.current-version }}" "${{ inputs.version }}"
@@ -171,8 +169,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -u
-          git commit -m "release v${{ inputs.version }}"
+          if ! git diff --quiet; then
+            git add -u
+            git commit -m "release v${{ inputs.version }}"
+          fi
           git tag "v${{ inputs.version }}"
           git push origin HEAD --tags
 
