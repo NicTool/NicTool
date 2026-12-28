@@ -433,7 +433,7 @@ NicToolServer::Zone::Record - manage DNS zone records
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 

@@ -1,4 +1,5 @@
-Unreleased
+
+2.43    2026.12.28
 
 * Updates & Changes
     * nameserver: offer coredns and native only to keep a nameserver's own type, #382

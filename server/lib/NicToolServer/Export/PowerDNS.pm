@@ -41,7 +41,7 @@ NicToolServer::Export::PowerDNS - exporting DNS data to PowerDNS servers
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 

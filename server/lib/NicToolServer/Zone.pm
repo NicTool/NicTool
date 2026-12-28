@@ -1092,7 +1092,7 @@ NicToolServer::Zone - manage (add,delete,move,find) DNS zones
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 

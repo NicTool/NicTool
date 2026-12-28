@@ -88,7 +88,7 @@ NicToolServer::SOAP - SOAP implementation for NicToolServer
 
 =head1 VERSION
 
-version 2.42
+version 2.43
 
 =head1 SYNOPSIS
 
