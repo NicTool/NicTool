@@ -205,20 +205,22 @@ sub heal {
     print "\n";
 }
 
-# [ancestor, group, rank] for each ancestor, by nt_group.parent_group_id, that
-# nt_group_subgroups lacks. Ranks match Group.pm add_to_group_subgroups.
+# [ancestor, group, rank] for every ancestor of each group with no links at all,
+# which is what the failed inserts left. A group with only some of its links got
+# that way otherwise, and adding the rest could grant access nobody intended.
+# Ranks match Group.pm add_to_group_subgroups.
 sub _missing_subgroup_links {
     my %parent = _try_list("SELECT nt_group_id, parent_group_id FROM nt_group");
     my %linked = map { $_ => 1 }
-        _try_list("SELECT CONCAT(nt_group_id, ':', nt_subgroup_id) FROM nt_group_subgroups");
+        _try_list("SELECT DISTINCT nt_subgroup_id FROM nt_group_subgroups");
 
     my @missing;
-    for my $gid ( sort { $a <=> $b } keys %parent ) {
+    for my $gid ( sort { $a <=> $b } grep { !$linked{$_} } keys %parent ) {
         my %seen     = ( $gid => 1 );
         my $rank     = 1000;
         my $ancestor = $parent{$gid};
         while ( $ancestor && exists $parent{$ancestor} && !$seen{$ancestor}++ ) {
-            push @missing, [ $ancestor, $gid, $rank ] if !$linked{"$ancestor:$gid"};
+            push @missing, [ $ancestor, $gid, $rank ];
             $ancestor = $parent{$ancestor};
             $rank--;
         }
