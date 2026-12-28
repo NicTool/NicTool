@@ -128,8 +128,8 @@ sub doit {
     # new_zone_record  #
     ####################
 
-    # a name in the zone, in another case, takes the zone's spelling
-    for my $case ( [ 'WWW.TEST.COM.', 'WWW' ], [ 'Test.Com.', 'test.com.' ] ) {
+    # a name is stored lowercase
+    for my $case ( [ 'WWW.TEST.COM.', 'www' ], [ 'Test.Com.', 'test.com.' ] ) {
         my ( $name, $stored ) = @$case;
         $res = $zone1->new_zone_record(
             name    => $name,

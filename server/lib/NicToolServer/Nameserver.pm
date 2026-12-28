@@ -132,7 +132,7 @@ sub get_group_nameservers {
         $sortby = $self->format_sort_conditions( $data, \%field_map, "ns.name" );
     }
 
-    $sql = "SELECT ns.*,
+    $sql = "SELECT " . $self->nameserver_columns('ns') . ",
         et.name AS export_format,
         g.name AS group_name,
         ns.export_status AS status
@@ -168,7 +168,7 @@ sub get_nameserver_list {
 
     my %rv = ( 'error_code' => 200, 'error_msg' => 'OK', list => [] );
 
-    my $sql = "SELECT ns.*, et.name AS export_format
+    my $sql = "SELECT " . $self->nameserver_columns('ns') . ", et.name AS export_format
   FROM nt_nameserver ns
   LEFT JOIN nt_nameserver_export_type et ON ns.export_type_id=et.id
 WHERE deleted=0 AND ns.nt_nameserver_id IN(??) ORDER BY ns.name";
@@ -197,7 +197,10 @@ sub move_nameservers {
 
     my $new_group = $self->NicToolServer::Group::find_group( $data->{nt_group_id} );
 
-    my $sql = "SELECT ns.*, g.name AS old_group_name FROM nt_nameserver ns, nt_group g "
+    my $sql =
+          "SELECT "
+        . $self->nameserver_columns('ns')
+        . ", g.name AS old_group_name FROM nt_nameserver ns, nt_group g "
         . "WHERE ns.nt_group_id = g.nt_group_id AND nt_nameserver_id IN(??)";
 
     my @ns_list     = split( ',', $data->{nameserver_list} );
@@ -227,7 +230,7 @@ sub move_nameservers {
 sub get_nameserver {
     my ( $self, $data ) = @_;
 
-    my $sql = "SELECT ns.*, et.name AS export_format
+    my $sql = "SELECT " . $self->nameserver_columns('ns') . ", et.name AS export_format
     FROM nt_nameserver ns
         LEFT JOIN nt_nameserver_export_type et ON ns.export_type_id=et.id
         WHERE nt_nameserver_id=?";
@@ -238,16 +241,16 @@ sub get_nameserver {
         error_msg  => $self->{dbh}->errstr,
         };
 
-    return {
-        %{ $nameservers->[0] },
-        error_code => 200,
-        error_msg  => 'OK',
-        }
-        if $nameservers->[0];
-
-    return {
+    my $ns = $nameservers->[0]
+        or return {
         error_code => 601,
         error_msg  => 'No nameserver with that ID found',
+        };
+
+    return {
+        %{ $self->redact_nameserver($ns) },
+        error_code => 200,
+        error_msg  => 'OK',
     };
 }
 
@@ -399,7 +402,10 @@ sub log_nameserver {
 
 sub find_nameserver {
     my ( $self, $nt_nameserver_id ) = @_;
-    my $sql         = "SELECT * FROM nt_nameserver WHERE nt_nameserver_id=?";
+    my $sql =
+          "SELECT "
+        . $self->nameserver_columns('nt_nameserver')
+        . " FROM nt_nameserver WHERE nt_nameserver_id=?";
     my $nameservers = $self->exec_query( $sql, $nt_nameserver_id )
         or return {};
     return $nameservers->[0];

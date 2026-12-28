@@ -23,7 +23,7 @@ delegated object than the delegator.
 Also test that a user in a group cannot access any objects
 that have not been delegated to his group and that are not
 in his group or a subgroup.  Nameserver objects are an
-exception: they can be read by anybody.
+exception: anybody can read them, less their remote_login.
 
 =cut
 
@@ -32,7 +32,7 @@ use lib 't';
 use lib 'lib';
 use NicToolTest;
 use NicTool;
-use Test::More tests => 291;
+use Test::More tests => 293;
 
 #full group permissions
 %permsfull = (
@@ -1317,7 +1317,8 @@ sub security {
         name          => 'ns2.somewhere.com.',
         address       => '1.2.3.5',
         export_format => 'djbdns',
-        ttl           => 86401
+        ttl           => 86401,
+        remote_login  => 'nsexport',
     );
     die "couldn't make test nameserver"
         unless noerrok($res)
@@ -1568,12 +1569,14 @@ sub security {
     $res = $tuser->get_group( nt_group_id => $user->get('nt_group_id'), );
     no_access_ok($res);
 
-=item NAMESERVER1 (access allowed,all nameservers read accessible)
+=item NAMESERVER1 (access allowed,all nameservers read accessible, without remote_login)
 
 =cut
 
     $res = $tuser->get_nameserver( nt_nameserver_id => $nsid1 );
     noerrok($res);
+    is( $res->get('name'), 'ns2.somewhere.com.', 'names a nameserver outside the group' );
+    ok( !defined $res->get('remote_login'), 'withholds remote_login outside the group' );
 
 =item RECORD1
 

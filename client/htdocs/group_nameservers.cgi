@@ -509,8 +509,13 @@ sub display_edit_nameserver_fields {
 
     my $ttl = $q->param('ttl') || $NicToolClient::default_nameserver_ttl;
 
+    # NicTool 3 publishes coredns and native nameservers, so 2.x offers them
+    # only to keep a nameserver's own type
+    my %v3_only        = map { $_ => 1 } qw/ coredns native /;
+    my $current        = $nameserver->{export_format} // scalar( $q->param('export_format') ) // '';
     my $export_formats = $nt_obj->ns_export_types();
-    my %export_formats = map { $_->{name} => "$_->{name} ($_->{descr})" } @$export_formats;
+    my %export_formats = map { $_->{name} => "$_->{name} ($_->{descr})" }
+        grep { !$v3_only{ $_->{name} } || $_->{name} eq $current } @$export_formats;
 
     my $export_format_values = [ sort keys %export_formats ];
     my $export_format_labels = \%export_formats;

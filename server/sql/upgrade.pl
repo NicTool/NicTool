@@ -33,7 +33,7 @@ my $dbh = DBIx::Simple->connect( $dsn, $db_user, $db_pass )
 
 # NOTE: when making schema changes, update db_version in 12_nt_options.sql
 my @versions = qw/ 2.00 2.05 2.08 2.09 2.10 2.11 2.14 2.15 2.16 2.17 2.18
-    2.24 2.27 2.28 2.29 2.30 2.32 2.34 2.35 2.40 2.41 2.42 /;
+    2.24 2.27 2.28 2.29 2.30 2.32 2.34 2.35 2.40 2.41 2.42 2.43 /;
 
 clear_zero_dates();
 
@@ -338,6 +338,163 @@ sub _records_to_fix_2_42 {
          AND RIGHT(r.name, CHAR_LENGTH($zone) + 1) <> CONCAT($zone, '.')",
         "LOWER(r.name) = $zone AND r.name <> $zone"
     );
+}
+
+sub _ns_columns_2_43 {qw/ listen publisher transport dnssec /}
+
+sub _summary_tables_2_43 {
+    map {"nt_${_}"} qw/ group_summary group_current_summary nameserver_general_summary
+        nameserver_summary nameserver_current_summary user_general_summary user_summary
+        user_current_summary zone_general_summary zone_summary zone_current_summary
+        zone_record_summary zone_record_current_summary /;
+}
+
+# RFC 4343: names match without regard to ASCII case, and an escape (\X or
+# \DDD) stands for the byte written. NicTool 3 stores names lowercase and
+# compares them exactly, whatever the column's collation. LOWER() folds
+# beyond ASCII and ignores escapes, so it folds only a plain ASCII value.
+sub _foldable_2_43 {
+    my ($col) = @_;
+    return "CAST($col AS BINARY) <> CAST(LOWER($col) AS BINARY)"
+        . " AND INSTR($col, CHAR(92)) = 0 AND $col NOT REGEXP '[^ -~]'";
+}
+
+# Works on the stored bytes: in UTF-8 no byte of a non-ASCII character is A-Z.
+sub _fold_name_2_43 {
+    my ($name) = @_;
+    $name =~ s/(\\(?:[0-9]{3}|.))|([A-Z]+)/defined $1 ? $1 : lc $2/gse;
+    return $name;
+}
+
+# the rdata columns that hold nothing but a domain name: address for CNAME 5,
+# DNAME 39, HTTPS 65, MX 15, NS 2, NSEC 47, NXT 30, PTR 12, SRV 33, SVCB 64,
+# and IPSECKEY 45 when its gateway type (priority) is 3; description for
+# NAPTR 35, its replacement. RRSIG packs its signer's name into address beside
+# a signature whose case matters, so it keeps its spelling.
+sub _name_rdata_2_43 {"type_id IN (2, 5, 12, 15, 30, 33, 39, 47, 64, 65) OR (type_id = 45 AND priority = 3)"}
+
+sub _name_columns_2_43 {
+    return (
+        name        => '1 = 1',
+        address     => "(" . _name_rdata_2_43() . ")",
+        description => "type_id = 35",
+    );
+}
+
+sub _records_to_lower_2_43 {
+    my %where = _name_columns_2_43();
+    return map { $_ => "$where{$_} AND " . _foldable_2_43($_) } keys %where;
+}
+
+# [column, folded hex, nt_zone_record_id] for each value LOWER() can't fold.
+# HEX() carries the bytes past the connection's character set unchanged.
+sub _escaped_to_lower_2_43 {
+    my %where = _name_columns_2_43();
+    my @fix;
+    for my $col ( sort keys %where ) {
+        my @rows = $dbh->query(
+            "SELECT nt_zone_record_id, HEX($col) FROM nt_zone_record
+              WHERE $where{$col} AND (INSTR($col, CHAR(92)) > 0 OR $col REGEXP '[^ -~]')"
+        )->arrays;
+        for my $row (@rows) {
+            my ( $id, $hex ) = @$row;
+            my $bytes  = pack 'H*', $hex;
+            my $folded = _fold_name_2_43($bytes);
+            push @fix, [ $col, unpack( 'H*', $folded ), $id ] if $folded ne $bytes;
+        }
+    }
+    return @fix;
+}
+
+sub _index_exists {
+    my ( $table, $index ) = @_;
+    my ($found) = _try_list(
+        "SELECT COUNT(*) FROM information_schema.STATISTICS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND INDEX_NAME = '$index'"
+    );
+    return $found ? 1 : 0;
+}
+
+sub _sql_test_2_43 {
+    my $r = _get_db_version();
+    return 1 if !defined $r;    # query failed
+
+    return 0 if grep { !_column_exists( 'nt_nameserver', $_ ) } _ns_columns_2_43();
+    return 0 if !_index_exists( 'nt_nameserver_export_type', 'name' );
+    for my $type (qw/ coredns native /) {
+        my ($id) = _try_list("SELECT id FROM nt_nameserver_export_type WHERE name = '$type'");
+        return 0 if !$id;
+    }
+    return 0 if grep { _table_exists($_) } _summary_tables_2_43();
+
+    my %lower = _records_to_lower_2_43();
+    for my $cond ( values %lower ) {
+        my ($pending) = _try_list("SELECT COUNT(*) FROM nt_zone_record WHERE $cond");
+        return 0 if $pending;
+    }
+    return 0 if _escaped_to_lower_2_43();
+    return $r >= 2.43 ? 1 : 0;
+}
+
+# The schema NicTool 2 and 3 share: 3.x configures nameservers in JSON
+# columns, adds the coredns and native export types, and matches record
+# names in lowercase.
+sub _sql_2_43 {
+    if ( !_index_exists( 'nt_nameserver_export_type', 'name' ) ) {
+        my @dupes = _try_list(
+            "SELECT name FROM nt_nameserver_export_type GROUP BY name HAVING COUNT(*) > 1");
+        if (@dupes) {
+            print STDERR "\n\nThe v2.43 unique key on nt_nameserver_export_type.name cannot be added\n"
+                . "because these export types are listed more than once:\n\n";
+            print STDERR "  $_\n" for @dupes;
+            print STDERR "\nDelete the rows no nameserver references, then re-run upgrade.pl.\n\n";
+            die "Aborting upgrade.\n";
+        }
+    }
+
+    # the API refuses to create a record that duplicates another, but keeps
+    # what is already stored
+    my $address           = "IF(" . _name_rdata_2_43() . ", LOWER(address), address)";
+    my $rdata_description = "IF(type_id IN (30, 35, 45, 47), IF(type_id = 35, LOWER(description), description), NULL)";
+    my @dupes = $dbh->query(
+        "SELECT nt_zone_id, LOWER(name), type_id, COUNT(*) FROM nt_zone_record
+          WHERE deleted = 0
+          GROUP BY nt_zone_id, LOWER(name), type_id, $address, weight, priority, other,
+                   $rdata_description
+         HAVING COUNT(*) > 1
+          ORDER BY nt_zone_id, LOWER(name), type_id"
+    )->arrays;
+    if (@dupes) {
+        print "\nOnce lowercased, these live records duplicate others in their zone.\n"
+            . "NicTool 3 keeps them, and an admin may delete the extras:\n\n";
+        printf "  zone %d  %s  type %d  (%d records)\n", @$_ for @dupes;
+        print "\n";
+    }
+
+    my $sql = join '', map { _add_column( 'nt_nameserver', $_, 'JSON NULL DEFAULT NULL' ) }
+        _ns_columns_2_43();
+    $sql .= "ALTER TABLE nt_nameserver_export_type ADD UNIQUE KEY `name` (`name`);\n"
+        if !_index_exists( 'nt_nameserver_export_type', 'name' );
+    $sql .= "DROP TABLE IF EXISTS `$_`;\n" for grep { _table_exists($_) } _summary_tables_2_43();
+
+    my %lower = _records_to_lower_2_43();
+    $sql .= "UPDATE nt_zone_record SET $_ = LOWER($_), `timestamp` = `timestamp` WHERE $lower{$_};\n"
+        for qw/ name address description /;
+
+    # values hold ';' and whitespace the driver would split and collapse
+    for my $fix ( _escaped_to_lower_2_43() ) {
+        my ( $col, $hex, $id ) = @$fix;
+        $dbh->query(
+            "UPDATE nt_zone_record SET $col = UNHEX(?), `timestamp` = `timestamp`
+              WHERE nt_zone_record_id = ?", $hex, $id
+        ) or die DBIx::Simple->error;
+    }
+
+    return $sql . <<EO_SQL_2_43;
+INSERT IGNORE INTO nt_nameserver_export_type (name, descr, url)
+VALUES ('coredns','CoreDNS','coredns.io'), ('native','NicTool (in-process)','nictool.com');
+UPDATE nt_options SET option_value='2.43' WHERE option_name='db_version';
+EO_SQL_2_43
 }
 
 sub _sql_test_2_42 {

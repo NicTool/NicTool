@@ -1476,6 +1476,25 @@ sub escape {
     return $toencode;
 }
 
+# The nameserver columns 2.x reads. NicTool 3 keeps its nameserver config,
+# credentials included, in more columns of the same table, and an API
+# response must never carry them.
+sub nameserver_columns {
+    my ( $self, $table ) = @_;
+    return join ', ', map {"$table.$_"} qw/ nt_nameserver_id nt_group_id name ttl description
+        address address6 remote_login export_type_id logdir datadir export_interval
+        export_serials export_status deleted /;
+}
+
+# get_nameserver and get_zone ask no read access of a nameserver: zone and
+# group pages name the nameservers they use, wherever those live.
+sub redact_nameserver {
+    my ( $self, $ns ) = @_;
+    delete $ns->{remote_login}
+        if !$self->get_access_permission( 'NAMESERVER', $ns->{nt_nameserver_id}, 'read' );
+    return $ns;
+}
+
 sub exec_query {
     my $self = shift;
     my ( $query, $params, $extra ) = @_;

@@ -107,7 +107,8 @@ exit $result;
 sub get_nsid {
     my $export = shift
         || die "get_nsid() requires a NicToolServer::Export object";
-    my $nslist = $export->get_active_nameservers();
+    my $nslist = [ grep { !$NicToolServer::Export::V3_ONLY{ $_->{export_format} // '' } }
+            @{ $export->get_active_nameservers() } ];
 
     # determine if the current hostname is a listed nameserver
     my $me = hostname();
