@@ -37,7 +37,7 @@ sub debug_logs        {0}
 sub handler {
     my $r = shift;
 
-    my $dbh = &NicToolServer::dbh;
+    my $dbh = NicToolServer::dbh();
 
     # create & initialize required objects
     my $client_obj   = NicToolServer::Client->new( $r, $dbh );
@@ -1451,10 +1451,7 @@ sub get_option {
 }
 
 sub dbh {
-    my ( $self, $dsn ) = @_;
-    if ( !$dsn || $dsn !~ /^DBI/ ) {
-        $dsn = $NicToolServer::dsn or die "missing DSN!";
-    }
+    my $dsn = $NicToolServer::dsn or die "missing DSN!";
 
     my $dbh = DBI->connect( $dsn, $NicToolServer::db_user, $NicToolServer::db_pass )
         or die "unable to connect to database: " . $DBI::errstr . "\n";

@@ -3,17 +3,17 @@ package NicToolServer::SOAP;
 # ABSTRACT: SOAP implementation for NicToolServer
 
 use strict;
+use NicToolServer;
 use NicToolServer::Client::SOAP;
 use vars qw/ $AUTOLOAD /;
 
-@NicToolServer::SOAP::ISA = 'NicToolServer';
-
-sub _dispatch {
+# a lexical sub, not a method, so SOAP::Lite cannot dispatch a request to it
+my sub dispatch {
     my ( $class, $action, $data ) = @_;
 
     $data->{action} = $action;
 
-    my $dbh    = &NicToolServer::dbh;
+    my $dbh    = NicToolServer::dbh();
     my $client = NicToolServer::Client::SOAP->new($data);
     my $self   = NicToolServer->new( undef, $client, $dbh, {} );
 
@@ -70,9 +70,20 @@ sub _dispatch {
 
 sub AUTOLOAD {
     my $self = shift;
-    $AUTOLOAD =~ s/.*:://;
-    $self->_dispatch( $AUTOLOAD, @_ );
+
+    # SOAP clients can call AUTOLOAD by name, and Perl leaves $AUTOLOAD holding
+    # the previous request's method, so accept only a name Perl set for this call.
+    my $method = $AUTOLOAD;
+    undef $AUTOLOAD;
+    die "Denied access to method (AUTOLOAD)\n"
+        unless defined $method && $method =~ s/^NicToolServer::SOAP:://;
+
+    dispatch( $self, $method, @_ );
 }
+
+# SOAP::Lite blesses client-typed structs into this class; without DESTROY,
+# destroying one would send DESTROY through AUTOLOAD as an action.
+sub DESTROY { }
 
 1;
 
