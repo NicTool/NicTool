@@ -383,7 +383,7 @@ NicToolServer::Session - manage nictool login sessions
 
 =head1 VERSION
 
-version 2.43
+version 2.44
 
 =head1 SYNOPSIS
 

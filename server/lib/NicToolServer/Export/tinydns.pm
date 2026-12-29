@@ -948,7 +948,7 @@ NicToolServer::Export::tinydns - export NicTool DNS data to tinydns (part of djb
 
 =head1 VERSION
 
-version 2.43
+version 2.44
 
 =head1 Instructions for Use
 

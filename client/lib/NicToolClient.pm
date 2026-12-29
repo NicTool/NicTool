@@ -7,7 +7,7 @@ use vars qw/ $AUTOLOAD /;
 use Digest::SHA ();
 use NicToolServerAPI();
 
-$NicToolClient::VERSION = '2.43';
+$NicToolClient::VERSION = '2.44';
 $NicToolClient::NTURL   = 'http://www.nictool.com/';
 $NicToolClient::LICENSE = 'https://www.gnu.org/licenses/agpl-3.0.html';
 $NicToolClient::SRCURL  = 'https://github.com/NicTool/NicTool';
@@ -1622,7 +1622,7 @@ NicToolClient - CGI Interface to NicToolServer
 
 =head1 VERSION
 
-version 2.43
+version 2.44
 
 =head1 SYNOPSIS
 

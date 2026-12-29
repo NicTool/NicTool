@@ -1,6 +1,6 @@
 Revision history for NicToolServer
 
-Unreleased
+2.44    2026.12.29
 
 * Security
     * SOAP: stop exposing NicToolServer's inherited methods; an unauthenticated dbh call could run commands, #386
