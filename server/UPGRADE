@@ -33,6 +33,14 @@ at the end of this document first.
 
     # cd /usr/local/nictool/server && perl bin/nt_install_deps.pl
 
+   Upgrades crossing 2.44: in the NicToolServer Apache config,
+   set the /soap dispatch_to to the class alone:
+
+    PerlSetVar dispatch_to "NicToolServer::SOAP"
+
+   The old value, "/usr/local/nictool/server, NicToolServer::SOAP", lets
+   a SOAP request load any module under that directory.
+
 4. Run the database migration
 
     # cd /usr/local/nictool/server

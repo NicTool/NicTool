@@ -995,7 +995,7 @@ NicToolServer::Export - export DNS data to authoritative DNS servers
 
 =head1 VERSION
 
-version 2.43
+version 2.44
 
 =head1 SYNOPSIS
 

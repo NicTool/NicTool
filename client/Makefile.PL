@@ -31,7 +31,7 @@ my %WriteMakefileArgs = (
         "lib"        => 0,
         "warnings"   => 0
     },
-    "VERSION" => "2.43",
+    "VERSION" => "2.44",
     "test"    => { "TESTS" => "t/*.t" }
 );
 

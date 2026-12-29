@@ -1,5 +1,12 @@
 Revision history for NicToolServer
 
+2.44    2026.12.29
+
+* Security
+    * SOAP: stop exposing NicToolServer's inherited methods; an unauthenticated dbh call could run commands, #386
+    * SOAP: refuse direct AUTOLOAD calls, and keep DESTROY from dispatching as an action, #386
+    * SOAP: dispatch only to NicToolServer::SOAP, not modules under server/ (see UPGRADE), #386
+
 2.43    2026.12.28
 
 * Security

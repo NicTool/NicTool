@@ -92,7 +92,7 @@ PerlRequire "%%NT_DIR%%/server/lib/nictoolserver.conf"
     <Location /soap>
         SetHandler perl-script
         PerlResponseHandler Apache::SOAP
-        PerlSetVar dispatch_to "%%NT_DIR%%/server, NicToolServer::SOAP"
+        PerlSetVar dispatch_to "NicToolServer::SOAP"
     </Location>
     <Directory "%%NT_DIR%%/server">
         AllowOverride None
