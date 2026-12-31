@@ -188,11 +188,13 @@ sub name_collisions {
         AND r.nt_zone_id = ?
         AND r.name=?";
 
+    my @params = ( $data->{nt_zone_id}, $data->{name} );
     if ( $data->{nt_zone_record_id} ) {
-        $sql .= " AND r.nt_zone_record_id <> " . $data->{nt_zone_record_id};
+        $sql .= " AND r.nt_zone_record_id <> ?";
+        push @params, $data->{nt_zone_record_id};
     }
 
-    return $self->exec_query( $sql, [ $data->{nt_zone_id}, $data->{name} ] );
+    return $self->exec_query( $sql, \@params );
 }
 
 sub record_exists {
@@ -209,7 +211,8 @@ sub record_exists {
         AND r.name = ?";
 
     if ($rr_id) {
-        $sql .= " AND r.nt_zone_record_id <> $rr_id";
+        $sql .= " AND r.nt_zone_record_id <> ?";
+        push @params, $rr_id;
     }
     if ($data) {
         $sql .= " AND r.address = ?";

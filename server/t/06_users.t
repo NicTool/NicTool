@@ -196,6 +196,25 @@ sub test_new_user {
     sanity_error_ok( $res, qr/Passwords must match/ );
     delete_if_created($res);
 
+    # GHSA-2664-4gqq-mh56: an nt_user_id reached SQL unvalidated
+    bad_id_ok(
+        'nt_user_id',
+        sub {
+            my $res = $group1->new_user(
+                nt_user_id => shift,
+                username   => 'blah',
+                email      => 'blah@blah.com',
+                password   => 'something',
+                password2  => 'something'
+            );
+            delete_if_created($res);
+            return $res;
+        },
+        'abc',
+        '1 AND 0 OR (1=1)',
+        0
+    );
+
     ####################
     # create test users#
     ####################

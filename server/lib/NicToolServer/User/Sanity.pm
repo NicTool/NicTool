@@ -10,6 +10,10 @@ use parent 'NicToolServer::User';
 sub new_user {
     my ( $self, $data ) = @_;
 
+    # A user being created has no id; one sent anyway would make
+    # _username_exists check, and name, another user's group.
+    delete $data->{nt_user_id};
+
     $self->error( 'nt_group_id', 'Cannot add user to a deleted group!' )
         if $self->check_object_deleted( 'group', $data->{nt_group_id} );
 
@@ -129,20 +133,17 @@ sub _username_exists {
     }
 
     return 0 if !scalar @groups;
+    $sql =
+          "SELECT nt_user_id FROM nt_user WHERE deleted=0 AND nt_group_id IN ("
+        . join( ',', @groups )
+        . ") AND username=?";
+    my @params = ( $data->{username} );
     if ( $data->{nt_user_id} ) {
-        $sql =
-              "SELECT nt_user_id FROM nt_user WHERE deleted=0 AND nt_group_id IN ("
-            . join( ',', @groups )
-            . ") AND nt_user_id != $data->{nt_user_id} AND username=?";
-    }
-    else {
-        $sql =
-              "SELECT nt_user_id FROM nt_user WHERE deleted=0 AND nt_group_id IN ("
-            . join( ',', @groups )
-            . ") AND username=?";
+        $sql .= " AND nt_user_id != ?";
+        push @params, $data->{nt_user_id};
     }
 
-    my $users = $self->exec_query( $sql, $data->{username} );
+    my $users = $self->exec_query( $sql, \@params );
 
     return ref( $users->[0] ) ? 1 : 0;
 }

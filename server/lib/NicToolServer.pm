@@ -131,8 +131,11 @@ sub api_commands {
                     required => 1,
                     type     => 'GROUP'
                 },
-                'username' => { required => 1 },
-                'email'    => { required => 1 },
+
+                # verify_obj_usage validates only declared parameters
+                'nt_user_id' => { required => 0, type => 'USER' },
+                'username'   => { required => 1 },
+                'email'      => { required => 1 },
                 $NicToolServer::ldap_only
                 ? ()
                 : ( 'password' => { required => 1 }, 'password2' => { required => 1 } ),
