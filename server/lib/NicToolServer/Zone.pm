@@ -645,14 +645,15 @@ sub edit_zone {
     my ( $self, $data ) = @_;
 
     if ( my $del = $self->get_param_meta( "nt_zone_id", "delegate" ) ) {
-        delete $data->{nt_group_id};
         return $self->error_response( 404, 'Not allowed to undelete delegated zones.' )
             if $data->{deleted} eq '0';
     }
     if ( exists $data->{deleted} && $data->{deleted} != '0' ) {
         delete $data->{deleted};
     }
-    my @columns = grep { exists $data->{$_} } qw/ nt_group_id mailaddr description refresh
+
+    # moves go through move_zones, which checks the target group
+    my @columns = grep { exists $data->{$_} } qw/ mailaddr description refresh
         retry expire minimum ttl serial deleted /;
 
     return $self->error_response(200)
@@ -683,9 +684,7 @@ sub edit_zone {
         . join( ',', map( "$_=" . $dbh->quote( $data->{$_} ), @columns ), )
         . " WHERE nt_zone_id = ?";
 
-    if ( !$data->{nt_group_id} ) {
-        $data->{nt_group_id} = $prev_data->{nt_group_id};
-    }
+    $data->{nt_group_id} = $prev_data->{nt_group_id};
 
     my %error = ( 'error_code' => 200, 'error_msg' => 'OK' );
 

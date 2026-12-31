@@ -302,6 +302,17 @@ sub test_edit_nameserver {
 
     bad_id_ok( 'nt_nameserver_id', sub { $ns1->edit_nameserver( nt_nameserver_id => shift ) } );
 
+    # a move is move_nameservers' to check
+    my $gid = $user->get_nameserver( nt_nameserver_id => $nsid1 )->get('nt_group_id');
+    noerrok(
+        $user->edit_nameserver(
+            nt_nameserver_id => $nsid1,
+            nt_group_id      => $gid == $gid1 ? $gid2 : $gid1
+        )
+    );
+    is( $user->get_nameserver( nt_nameserver_id => $nsid1 )->get('nt_group_id'),
+        $gid, 'edit_nameserver leaves the group' );
+
     ####################
     # edit test nameserver
     ####################

@@ -79,10 +79,12 @@ sub edit_group {
         return $self->error_response( 600, 'You may not edit the group you belong to' );
     }
 
-    my @columns = grep { exists $data->{$_} } qw/ parent_group_id name /;
+    # no command reparents a group: nt_group_subgroups would go stale
+    my @columns = grep { exists $data->{$_} } qw/ name /;
 
     my $action;
     my $prev_data = $self->find_group( $data->{nt_group_id} );
+    $data->{parent_group_id}   = $prev_data->{parent_group_id};
     $data->{modified_group_id} = $data->{nt_group_id};
 
     if (@columns) {

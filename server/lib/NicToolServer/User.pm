@@ -103,7 +103,8 @@ sub edit_user {
     my $dbh   = $self->{dbh};
     my %error = ( 'error_code' => 200, 'error_msg' => 'OK' );
 
-    my @columns = grep { exists $data->{$_} } qw/ nt_group_id first_name last_name username email /;
+    # moves go through move_users, which checks the target group
+    my @columns = grep { exists $data->{$_} } qw/ first_name last_name username email /;
 
     # only update the password when defined
     if ( exists $data->{password} && $data->{password} ne '' ) {
@@ -116,6 +117,7 @@ sub edit_user {
 
     my $prev_data = $self->get_user( { nt_user_id => $data->{nt_user_id} } );
     return $prev_data if $self->is_error_response($prev_data);
+    $data->{nt_group_id} = $prev_data->{nt_group_id};
 
     if (@columns) {
         $sql =

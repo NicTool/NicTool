@@ -488,6 +488,20 @@ sub test_edit_zone {
 
     bad_id_ok( 'nt_zone_id', sub { $zone1->edit_zone( nt_zone_id => shift ) } );
 
+    # a move is move_zones' to check
+    my $before = $user->get_zone( nt_zone_id => $zid1 );
+    my $gid    = $before->get('nt_group_id');
+    noerrok(
+        $user->edit_zone(
+            nt_zone_id  => $zid1,
+            mailaddr    => $before->get('mailaddr'),
+            ttl         => $before->get('ttl'),
+            nt_group_id => $gid == $gid1 ? $gid2 : $gid1
+        )
+    );
+    is( $user->get_zone( nt_zone_id => $zid1 )->get('nt_group_id'),
+        $gid, 'edit_zone leaves the group' );
+
     for (qw(-2 -1 -299 2147483648 abc)) {
         sanity_error_ok( $zone1->edit_zone( ttl => $_ ), qr/Invalid TTL/, "ttl $_" );
     }

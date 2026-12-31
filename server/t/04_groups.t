@@ -182,6 +182,13 @@ sub test_group_edit {
     is( $g1->get('name'),            'test_delete_me_again' );
     is( $g1->get('parent_group_id'), $user->get('nt_group_id') );
     is( $g1->id,                     $gid1 );
+
+    # no command reparents a group
+    noerrok( $user->edit_group( nt_group_id => $gid1, parent_group_id => $gid2 ) );
+    is( $user->get_group( nt_group_id => $gid1 )->get('parent_group_id'),
+        $user->get('nt_group_id'),
+        'edit_group leaves the parent'
+    );
 }
 
 sub test_group_delete {

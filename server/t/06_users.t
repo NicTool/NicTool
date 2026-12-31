@@ -281,6 +281,11 @@ sub test_edit_user {
 
     bad_id_ok( 'nt_user_id', sub { $user1->edit_user( nt_user_id => shift ) } );
 
+    # a move is move_users' to check
+    noerrok( $nt_obj->edit_user( nt_user_id => $uid1, nt_group_id => $gid2 ) );
+    is( $nt_obj->get_user( nt_user_id => $uid1 )->get('nt_group_id'),
+        $gid1, 'edit_user leaves the group' );
+
     #username too small
     for my $username (qw/ bl l /) {
         sanity_error_ok(
