@@ -208,7 +208,7 @@ foreach my $zone (@zones) {
     if (@zoneinfo) {
 
         # Get the SOA
-        my $soa = ( $dns->query( $zone, "SOA" )->answer )[0];
+        my $soa      = ( $dns->query( $zone, "SOA" )->answer )[0];
         my $mailaddr = $soa->rname;
 
         # Normalize SOA rname to NicTool's dotted mailaddr format.

@@ -514,7 +514,8 @@ sub test_edit_zone {
     # listing every changed field outruns the log's 255 character description
     my $log = $user->get_user_global_log( limit => 255 );
     noerrok($log);
-    my @edits = grep { $_->{object} eq 'zone' && $_->{object_id} == $zid1 && $_->{action} eq 'modified' }
+    my @edits =
+        grep { $_->{object} eq 'zone' && $_->{object_id} == $zid1 && $_->{action} eq 'modified' }
         @{ $log->get('list') || [] };
     ok( @edits, 'the zone edit is in the global log' );
 

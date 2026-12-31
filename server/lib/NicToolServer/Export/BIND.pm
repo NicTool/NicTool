@@ -142,7 +142,7 @@ sub get_template {
 }
 
 sub compile {
-    my $self = shift;
+    my $self    = shift;
     my $message = $self->_run_make_target( 'compile', 'compile', 'compile', 'compiled' ) or return;
     $self->{nte}->elog($message);
     return 1;
@@ -151,7 +151,8 @@ sub compile {
 sub restart {
     my $self = shift;
     return 1 if !defined $self->{nte}{ns_ref}{address};
-    my $message = $self->_run_make_target( 'restart', 'remote restart', 'restart', 'restarted' ) or return;
+    my $message = $self->_run_make_target( 'restart', 'remote restart', 'restart', 'restarted' )
+        or return;
     $self->{nte}->elog($message);
     return 1;
 }

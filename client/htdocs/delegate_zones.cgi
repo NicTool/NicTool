@@ -81,8 +81,7 @@ sub display_record {
  <tr class=light_grey_bg>
   <td class="middle" style="width:25%;">
    <a href="zone.cgi?nt_group_id=$zone->{'nt_group_id'}&amp;nt_zone_id=$zone->{'nt_zone_id'}&amp;nt_zone_record_id=$zr->{'nt_zone_record_id'}&amp;edit_record=1" target=body><img src="$NicToolClient::image_dir/r_record.gif" alt="record"> ]
-        . $nt_obj->esc( $zr->{'name'} )
-        . qq[ </a>
+        . $nt_obj->esc( $zr->{'name'} ) . qq[ </a>
   </td>
   <td> ] . $nt_obj->esc( $zr->{'type'} ) . qq[</td>
   <td> ] . $nt_obj->esc( $zr->{'address'} ) . qq[</td>

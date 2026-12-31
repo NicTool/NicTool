@@ -181,8 +181,7 @@ sub display_log {
                     print qq[<td><table class="no_pad"><tr>
 <td><a href="user.cgi?nt_group_id=$gid&amp;nt_user_id=$row->{'nt_user_id'}"><img src="$NicToolClient::image_dir/user.gif"></a></td>
 <td><a href="user.cgi?nt_group_id=$gid&amp;nt_user_id=$row->{'nt_user_id'}">]
-                        . NicToolClient::html_escape( undef, $row->{'user'} )
-                        . qq[</a></td>
+                        . NicToolClient::html_escape( undef, $row->{'user'} ) . qq[</a></td>
 		</tr></table></td>];
                 }
                 else {

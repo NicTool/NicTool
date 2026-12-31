@@ -185,8 +185,7 @@ sub display_log {
     <tr>
      <td><img src="$NicToolClient::image_dir/user.gif"></td>
      <td><a href="user.cgi?nt_group_id=$row->{'nt_group_id'}&amp;nt_user_id=$row->{'nt_user_id'}">]
-                    . $nt_obj->esc( $row->{'user'} )
-                    . qq[</a></td>
+                    . $nt_obj->esc( $row->{'user'} ) . qq[</a></td>
     </tr>
    </table>
   </td>];

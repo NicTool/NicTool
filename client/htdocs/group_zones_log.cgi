@@ -157,8 +157,7 @@ sub display_log {
  <tr>
   <td><a href="$cgi?$state_string"><img src="$NicToolClient::image_dir/zone.gif" alt=""></a></td>
   <td><a href="$cgi?$state_string">]
-                    . NicToolClient::html_escape( undef, $row->{$_} )
-                    . qq[</a></td>
+                    . NicToolClient::html_escape( undef, $row->{$_} ) . qq[</a></td>
  </tr>
 </table></td>];
             }

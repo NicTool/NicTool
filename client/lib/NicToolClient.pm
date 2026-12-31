@@ -3,7 +3,7 @@ package NicToolClient;
 # ABSTRACT: CGI Interface to NicToolServer
 
 use strict;
-use vars qw/ $AUTOLOAD /;
+use vars        qw/ $AUTOLOAD /;
 use Digest::SHA ();
 use NicToolServerAPI();
 
@@ -285,7 +285,8 @@ sub get_csrf_token {
 
     # the cookie is only a fallback for the pre-login form, where there is no
     # session to derive from yet
-    my $token = $self->derive_csrf_token( scalar $q->cookie('NicTool') )
+    my $token =
+           $self->derive_csrf_token( scalar $q->cookie('NicTool') )
         || $q->cookie('NicTool_csrf')
         || $self->generate_csrf_token();
 

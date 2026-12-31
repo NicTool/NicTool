@@ -174,7 +174,7 @@ sub nameserver_with_zones {
     $res = $user->delete_nameserver( nt_nameserver_id => $nsid );
     noerrok( $res, 600, 'nameserver has zones' );
     like( $res->get('error_msg'),
-            qr/You can't delete this nameserver until you delete all of its zones/ );
+        qr/You can't delete this nameserver until you delete all of its zones/ );
     like( $res->get('error_desc'), qr/Failure/ );
 
     #delete a zone
@@ -185,7 +185,7 @@ sub nameserver_with_zones {
     $res = $user->delete_nameserver( nt_nameserver_id => $nsid );
     noerrok( $res, 600, 'nameserver has zones' );
     like( $res->get('error_msg'),
-            qr/You can't delete this nameserver until you delete all of its zones/ );
+        qr/You can't delete this nameserver until you delete all of its zones/ );
     like( $res->get('error_desc'), qr/Failure/ );
 
     #delete last zone
@@ -609,7 +609,7 @@ sub self {
     #try to delete self
     $res = $tuser->delete_users( user_list => $uid2 );
     noerrok( $res, 404 );
-    like( $res->error_msg, qr/Not allowed to delete self/ );
+    like( $res->error_msg,  qr/Not allowed to delete self/ );
     like( $res->error_desc, qr/Access Permission denied/ );
 
     #clean up user

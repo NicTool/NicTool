@@ -341,9 +341,9 @@ sub _valid_name_chars {
 sub _valid_name {
     my ( $self, $data, $zone_text ) = @_;
 
-    return if !defined $data->{name};                  # edit may not include 'name'
+    return if !defined $data->{name};    # edit may not include 'name'
 
-    if ( $data->{name} =~ /\.$/ ) {                    # ends with .
+    if ( $data->{name} =~ /\.$/ ) {      # ends with .
         if ( $data->{name} eq "$zone_text." ) {
 
             # no problem

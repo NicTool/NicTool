@@ -114,15 +114,15 @@ sub doit {
 
     my $ptr = $user->get_zone_record( nt_zone_record_id => $ptr_id );
     noerrok($ptr);
-    is( $ptr->get('ttl'), 300, 'PTR ttl changed in place' );
+    is( $ptr->get('ttl'),         300,         'PTR ttl changed in place' );
     is( $ptr->get('description'), 'ptr after', 'PTR description changed in place' );
 
     my $zone_records = $zone1->get_zone_records;
     noerrok($zone_records);
     my @ptr_matches = grep {
-           $_->get('name') eq '1'
-        && $_->get('type') eq 'PTR'
-        && $_->get('address') eq 'host1.example.com.'
+               $_->get('name') eq '1'
+            && $_->get('type') eq 'PTR'
+            && $_->get('address') eq 'host1.example.com.'
     } $zone_records->list;
     is( scalar @ptr_matches, 1, 'update via new_zone_record does not duplicate PTR record' );
 }

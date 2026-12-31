@@ -18,7 +18,7 @@ sub new_zone {
         $self->error( 'zone', "invalid character in zone -- $1" );
     }
 
-    $data->{zone} =~ s/\.+$//;    # remove any trailing dots
+    $data->{zone} =~ s/\.+$//;           # remove any trailing dots
     $data->{zone} = lc $data->{zone};    # NicTool 3 matches names in this form
 
     if ( $data->{zone} =~ /(?:in-addr|ip6).arpa$/ ) {
@@ -165,9 +165,7 @@ sub get_group_zones_log {
 sub get_group_zones {
     my ( $self, $data ) = @_;
 
-    $self->search_params_sanity_check(
-        $data, qw/ zone group_name description /
-    );
+    $self->search_params_sanity_check( $data, qw/ zone group_name description / );
     return $self->throw_sanity_error if $self->{errors};
     return $self->SUPER::get_group_zones($data);
 }
@@ -218,7 +216,7 @@ sub record_exists_within_zone {
       WHERE deleted=0
         AND nt_zone_id = ?
         AND ( name = ? OR name = ? )
-        AND type_id NOT IN (2)";  # ignore NS records, they're delegations
+        AND type_id NOT IN (2)";    # ignore NS records, they're delegations
     my $zrs = $self->exec_query( $sql, [ $zid, $relative_name, $relative_name_dot ] );
 
     return ref $zrs->[0] ? 1 : 0;

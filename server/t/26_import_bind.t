@@ -75,17 +75,18 @@ ok( $parent_ns{'ns4.import-bind.test.'},
 ok( !$parent_ns{'ns1.import-bind.test.'},
     'the lookup for a parent does not reach a child-only nameserver' );
 
-my %child_ns = map { $_->get('name') => 1 }
-    $nt_api->get_usable_nameservers( nt_group_id => $gid1 )->list;
+my %child_ns =
+    map { $_->get('name') => 1 } $nt_api->get_usable_nameservers( nt_group_id => $gid1 )->list;
 ok( $child_ns{'ns1.import-bind.test.'}, 'the lookup for a child finds the child nameserver' );
-ok( $child_ns{'ns4.import-bind.test.'}, 'the lookup climbs from the child to the parent nameserver' );
+ok( $child_ns{'ns4.import-bind.test.'},
+    'the lookup climbs from the child to the parent nameserver' );
 
 # usable_nameservers is the explicit grant a group gets for a nameserver it does
 # not own. The group walk is ORed with it, so widening one must not drop it.
 $res = $group1->edit_group( usable_nameservers => [ $nameserver_ids[3] ] );
 noerrok($res);
-my %granted_ns = map { $_->get('name') => 1 }
-    $nt_api->get_usable_nameservers( nt_group_id => $gid1 )->list;
+my %granted_ns =
+    map { $_->get('name') => 1 } $nt_api->get_usable_nameservers( nt_group_id => $gid1 )->list;
 ok( $granted_ns{'ns4.import-bind.test.'}, 'a granted nameserver stays in the list' );
 
 do_cleanup();
@@ -94,7 +95,8 @@ done_testing();
 exit;
 
 sub do_cleanup {
-    foreach my $zone (qw/ 1.0.10.in-addr.arpa 138.80.85.in-addr.arpa example.com import-bind.test /) {
+    foreach my $zone (qw/ 1.0.10.in-addr.arpa 138.80.85.in-addr.arpa example.com import-bind.test /)
+    {
         my $r = $nt_api->get_group_zones(
             nt_group_id       => $group1,
             include_subgroups => 1,
@@ -110,9 +112,7 @@ sub do_cleanup {
     }
 
     for my $nameserver_id (@nameserver_ids) {
-        my $r = $nt_api->delete_nameserver(
-            nt_nameserver_id => $nameserver_id,
-        );
+        my $r = $nt_api->delete_nameserver( nt_nameserver_id => $nameserver_id, );
         noerrok($r);
     }
 

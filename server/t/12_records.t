@@ -139,7 +139,8 @@ sub doit {
         );
         noerrok($res) or next;
         my $zrid = $res->get('nt_zone_record_id');
-        is( $user->get_zone_record( nt_zone_record_id => $zrid )->get('name'), $stored, "$name is stored as $stored" );
+        is( $user->get_zone_record( nt_zone_record_id => $zrid )->get('name'),
+            $stored, "$name is stored as $stored" );
         $user->delete_zone_record( nt_zone_record_id => $zrid );
     }
 
@@ -418,18 +419,16 @@ sub doit {
         "name; DROP TABLE nt_user --",
         "name) UNION SELECT password FROM nt_user --",
         "name/**/UNION/**/SELECT/**/1",
-        "1=1",
-        "name'",
-        "",
-    )
+        "1=1", "name'", "",
+        )
     {
         $res = $user->get_zone_record(
             nt_zone_record_id => $zrid1,
             sortby            => $payload,
         );
         noerrok($res);
-        is( $res->get('nt_zone_record_id'), $zrid1,
-            "sortby payload ignored: " . substr( $payload, 0, 30 ) );
+        is( $res->get('nt_zone_record_id'),
+            $zrid1, "sortby payload ignored: " . substr( $payload, 0, 30 ) );
     }
 
     ####################

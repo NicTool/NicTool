@@ -101,7 +101,7 @@ sub get_group_nameservers {
     my $conditions = $self->format_search_conditions( $data, \%field_map );
 
     my @group_list =
-        $data->{include_subgroups}
+          $data->{include_subgroups}
         ? $self->group_with_subgroup_ids( $data->{nt_group_id} )
         : $data->{nt_group_id};
 
