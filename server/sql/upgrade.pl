@@ -13,7 +13,7 @@ Getopt::Long::GetOptions(
     'user=s' => \my $db_user,
     'pass=s' => \my $db_pass,
     'host=s' => \my $db_host,
-    'prune' => \my $prune,
+    'prune'  => \my $prune,
 ) or die "error parsing command line options";
 
 if ( !defined $dsn || !defined $db_user || !defined $db_pass ) {
@@ -70,26 +70,42 @@ sub _execute {
 sub _fks_2_41 {
     return (
         # [ table, constraint_name, column, ref_table, ref_column ]
-        [ 'nt_zone_log',         'nt_zone_log_ibfk_1',         'nt_zone_id',        'nt_zone',        'nt_zone_id' ],
-        [ 'nt_zone_log',         'nt_zone_log_ibfk_2',         'nt_group_id',       'nt_group',       'nt_group_id' ],
-        [ 'nt_zone_log',         'nt_zone_log_ibfk_3',         'nt_user_id',        'nt_user',        'nt_user_id' ],
-        [ 'nt_zone_record',      'nt_zone_record_ibfk_1',      'nt_zone_id',        'nt_zone',        'nt_zone_id' ],
-        [ 'nt_zone_record_log',  'nt_zone_record_log_ibfk_1', 'nt_zone_id',         'nt_zone',        'nt_zone_id' ],
-        [ 'nt_zone_record_log',  'nt_zone_record_log_ibfk_2', 'nt_user_id',         'nt_user',        'nt_user_id' ],
-        [ 'nt_zone_record_log',  'nt_zone_record_log_ibfk_3', 'nt_zone_record_id',  'nt_zone_record', 'nt_zone_record_id' ],
-        [ 'nt_user_session_log', 'nt_user_session_log_ibfk_1', 'nt_user_id',        'nt_user',        'nt_user_id' ],
-        [ 'nt_user_session',     'nt_user_session_ibfk_1',     'nt_user_id',        'nt_user',        'nt_user_id' ],
-        [ 'nt_user_global_log',  'nt_user_global_log_ibfk_1',  'nt_user_id',        'nt_user',        'nt_user_id' ],
-        [ 'nt_nameserver',       'nt_nameserver_ibfk_1',       'nt_group_id',       'nt_group',       'nt_group_id' ],
-        [ 'nt_group_subgroups',  'nt_group_subgroups_ibfk_1',  'nt_group_id',       'nt_group',       'nt_group_id' ],
-        [ 'nt_group_log',        'nt_group_log_ibfk_1',        'nt_group_id',       'nt_group',       'nt_group_id' ],
-        [ 'nt_delegate',         'nt_delegate_ibfk_1',         'nt_group_id',       'nt_group',       'nt_group_id' ],
+        [ 'nt_zone_log',    'nt_zone_log_ibfk_1',    'nt_zone_id',  'nt_zone',  'nt_zone_id' ],
+        [ 'nt_zone_log',    'nt_zone_log_ibfk_2',    'nt_group_id', 'nt_group', 'nt_group_id' ],
+        [ 'nt_zone_log',    'nt_zone_log_ibfk_3',    'nt_user_id',  'nt_user',  'nt_user_id' ],
+        [ 'nt_zone_record', 'nt_zone_record_ibfk_1', 'nt_zone_id',  'nt_zone',  'nt_zone_id' ],
+        [   'nt_zone_record_log', 'nt_zone_record_log_ibfk_1', 'nt_zone_id', 'nt_zone',
+            'nt_zone_id'
+        ],
+        [   'nt_zone_record_log', 'nt_zone_record_log_ibfk_2', 'nt_user_id', 'nt_user',
+            'nt_user_id'
+        ],
+        [   'nt_zone_record_log', 'nt_zone_record_log_ibfk_3',
+            'nt_zone_record_id',  'nt_zone_record',
+            'nt_zone_record_id'
+        ],
+        [   'nt_user_session_log', 'nt_user_session_log_ibfk_1',
+            'nt_user_id',          'nt_user',
+            'nt_user_id'
+        ],
+        [ 'nt_user_session', 'nt_user_session_ibfk_1', 'nt_user_id', 'nt_user', 'nt_user_id' ],
+        [   'nt_user_global_log', 'nt_user_global_log_ibfk_1', 'nt_user_id', 'nt_user',
+            'nt_user_id'
+        ],
+        [ 'nt_nameserver', 'nt_nameserver_ibfk_1', 'nt_group_id', 'nt_group', 'nt_group_id' ],
+        [   'nt_group_subgroups', 'nt_group_subgroups_ibfk_1',
+            'nt_group_id',        'nt_group',
+            'nt_group_id'
+        ],
+        [ 'nt_group_log', 'nt_group_log_ibfk_1', 'nt_group_id', 'nt_group', 'nt_group_id' ],
+        [ 'nt_delegate',  'nt_delegate_ibfk_1',  'nt_group_id', 'nt_group', 'nt_group_id' ],
     );
 }
 
 sub _try_list {
     my ($sql) = @_;
     my @r;
+
     # flat, not list: list returns only the first row
     eval { @r = $dbh->query($sql)->flat; };
     return @r;
@@ -105,23 +121,26 @@ sub heal {
     # pre-2026 _sql_test_2_08 left a probe row in nt_user on every single run.
     # Only rows matching the probe's complete fingerprint AND referenced by
     # nothing are removed; a legitimate deleted account keeps its audit trail.
-    my $probe_where =
-        "nt_group_id=1 AND first_name='first' AND last_name='last'
+    my $probe_where = "nt_group_id=1 AND first_name='first' AND last_name='last'
             AND username='test' AND password='123456789012345678'
             AND email='deleteme\@test.com' AND deleted=1";
-    my @probe_ids = _try_list("SELECT nt_user_id FROM nt_user WHERE $probe_where");
+    my @probe_ids    = _try_list("SELECT nt_user_id FROM nt_user WHERE $probe_where");
     my @unreferenced = grep { !_user_is_referenced($_) } @probe_ids;
-    push @heals,
-        [ "remove nt_user probe row(s) left by old _sql_test_2_08",
-          "DELETE FROM nt_user WHERE nt_user_id IN (" . join( ',', @unreferenced ) . ")
-            AND $probe_where" ]
+    push @heals, [
+        "remove nt_user probe row(s) left by old _sql_test_2_08",
+        "DELETE FROM nt_user WHERE nt_user_id IN ("
+            . join( ',', @unreferenced ) . ")
+            AND $probe_where"
+        ]
         if @unreferenced;
 
     # releases 2.31-2.33 shipped the v2.32 block but never wired 2.32 into the version list
     for my $table (qw/ nt_nameserver_qlog nt_nameserver_qlogfile /) {
         push @heals,
-            [ "drop $table (v2.32 block was skipped by releases 2.31-2.33)",
-              "DROP TABLE IF EXISTS $table" ]
+            [
+            "drop $table (v2.32 block was skipped by releases 2.31-2.33)",
+            "DROP TABLE IF EXISTS $table"
+            ]
             if _table_exists($table);
     }
 
@@ -129,34 +148,41 @@ sub heal {
     # as smallint; fixed a week later (863a05e), healed for upgraders in v2.11
     my $zn_type = _column_attr( 'nt_zone_nameserver', 'nt_zone_id', 'COLUMN_TYPE' );
     push @heals,
-        [ "nt_zone_nameserver.nt_zone_id is smallint (2011 v2.10 block); widen to int",
-          "ALTER TABLE nt_zone_nameserver MODIFY nt_zone_id int(10) unsigned NOT NULL" ]
+        [
+        "nt_zone_nameserver.nt_zone_id is smallint (2011 v2.10 block); widen to int",
+        "ALTER TABLE nt_zone_nameserver MODIFY nt_zone_id int(10) unsigned NOT NULL"
+        ]
         if $zn_type && $zn_type =~ /smallint/i;
 
     # DBs upgraded through both the 2011 v2.10 and v2.11 blocks carry duplicate
     # unique indexes: zone_ns_id (2.10, canonical) and zone_ns (2.11 heal)
     my %zn_idx = map { $_ => 1 } _try_list(
         "SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nt_zone_nameserver'");
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nt_zone_nameserver'"
+    );
     push @heals,
-        [ "drop duplicate nt_zone_nameserver index zone_ns (zone_ns_id is canonical)",
-          "ALTER TABLE nt_zone_nameserver DROP INDEX zone_ns" ]
+        [
+        "drop duplicate nt_zone_nameserver index zone_ns (zone_ns_id is canonical)",
+        "ALTER TABLE nt_zone_nameserver DROP INDEX zone_ns"
+        ]
         if $zn_idx{zone_ns} && $zn_idx{zone_ns_id};
 
     # a 2014 release window applied v2.27 without adding the pass_salt columns
     for my $table (qw/ nt_user nt_user_log /) {
         my $add = _add_column( $table, 'pass_salt', 'VARCHAR(16) AFTER password' ) or next;
-        push @heals, [ "$table.pass_salt missing (2014 v2.27 probe bug); add it", $add =~ s/;\n\z//r ];
+        push @heals,
+            [ "$table.pass_salt missing (2014 v2.27 probe bug); add it", $add =~ s/;\n\z//r ];
     }
 
     # the v2.18 block shipped on CPAN in 2013 lacked several RR types; restore
     # any missing rows (without touching flags on rows the operator may have edited)
     my ($rrt_count) = _try_list(
         "SELECT COUNT(*) FROM resource_record_type WHERE id IN
-            (1,2,5,6,12,13,15,16,24,25,28,29,30,33,35,39,43,44,46,47,48,50,51,99,250,252,256,257)");
-    push @heals,
-        [ "restore missing resource_record_type rows (2013 v2.18 block shipped fewer)",
-          "INSERT IGNORE INTO resource_record_type (id, name, description, reverse, forward, obsolete)
+            (1,2,5,6,12,13,15,16,24,25,28,29,30,33,35,39,43,44,46,47,48,50,51,99,250,252,256,257)"
+    );
+    push @heals, [
+        "restore missing resource_record_type rows (2013 v2.18 block shipped fewer)",
+        "INSERT IGNORE INTO resource_record_type (id, name, description, reverse, forward, obsolete)
             VALUES
             (1,'A','Address',1,1,0), (2,'NS','Name Server',1,1,0),
             (5,'CNAME','Canonical Name',1,1,0), (6,'SOA','Start Of Authority',0,0,0),
@@ -171,15 +197,17 @@ sub heal {
             (48,'DNSKEY','DNS Public Key',0,1,0), (50,'NSEC3','Next Secure v3',0,0,0),
             (51,'NSEC3PARAM','NSEC3 Parameters',0,0,0), (99,'SPF','Sender Policy Framework',0,0,1),
             (250,'TSIG','Transaction Signature',0,0,0), (252,'AXFR',NULL,0,0,0),
-            (256,'URI','URI',0,1,0), (257,'CAA','Certification Authority Authorization',0,1,0)" ]
+            (256,'URI','URI',0,1,0), (257,'CAA','Certification Authority Authorization',0,1,0)"
+        ]
         if defined $rrt_count && $rrt_count < 28;
 
     # 2014 pre-release versions of the v2.24 block lacked the knot export type
     my ($knot) = _try_list("SELECT COUNT(*) FROM nt_nameserver_export_type WHERE id=8");
-    push @heals,
-        [ "restore nt_nameserver_export_type row 8 (knot)",
-          "INSERT IGNORE INTO nt_nameserver_export_type (id, name, descr, url)
-            VALUES (8,'knot','Knot DNS','www.knot-dns.cz')" ]
+    push @heals, [
+        "restore nt_nameserver_export_type row 8 (knot)",
+        "INSERT IGNORE INTO nt_nameserver_export_type (id, name, descr, url)
+            VALUES (8,'knot','Knot DNS','www.knot-dns.cz')"
+        ]
         if defined $knot && !$knot;
 
     # releases before 2.35 didn't quote `rank`, reserved since MySQL 8.0.2, so
@@ -187,10 +215,12 @@ sub heal {
     if ( my @links = _missing_subgroup_links() ) {
         my %groups = map { $_->[1] => 1 } @links;
         push @heals,
-            [ "restore missing nt_group_subgroups rows for group(s) "
+            [
+            "restore missing nt_group_subgroups rows for group(s) "
                 . join( ', ', sort { $a <=> $b } keys %groups ),
-              "INSERT INTO nt_group_subgroups (nt_group_id, nt_subgroup_id, `rank`) VALUES "
-                . join( ', ', map { '(' . join( ',', @$_ ) . ')' } @links ) ];
+            "INSERT INTO nt_group_subgroups (nt_group_id, nt_subgroup_id, `rank`) VALUES "
+                . join( ', ', map { '(' . join( ',', @$_ ) . ')' } @links )
+            ];
     }
 
     return if !@heals;
@@ -211,8 +241,8 @@ sub heal {
 # Ranks match Group.pm add_to_group_subgroups.
 sub _missing_subgroup_links {
     my %parent = _try_list("SELECT nt_group_id, parent_group_id FROM nt_group");
-    my %linked = map { $_ => 1 }
-        _try_list("SELECT DISTINCT nt_subgroup_id FROM nt_group_subgroups");
+    my %linked =
+        map { $_ => 1 } _try_list("SELECT DISTINCT nt_subgroup_id FROM nt_group_subgroups");
 
     my @missing;
     for my $gid ( sort { $a <=> $b } grep { !$linked{$_} } keys %parent ) {
@@ -253,8 +283,11 @@ sub clear_zero_dates {
     return if !@sql;
 
     print "clearing zero dates\n";
-    for my $sql ( 'SET @nt_sql_mode = @@SESSION.sql_mode', "SET SESSION sql_mode = ''", @sql,
-        'SET SESSION sql_mode = @nt_sql_mode' )
+    for my $sql (
+        'SET @nt_sql_mode = @@SESSION.sql_mode',
+        "SET SESSION sql_mode = ''",
+        @sql, 'SET SESSION sql_mode = @nt_sql_mode'
+        )
     {
         print "  $sql;\n";
         _execute($sql);
@@ -281,13 +314,15 @@ sub _user_is_referenced {
         [ 'nt_perm',             'nt_user_id' ],
         [ 'nt_delegate',         'delegated_by_id' ],
         [ 'nt_delegate_log',     'nt_user_id' ],
+
         # polymorphic references: the id column points at a user only when
         # the accompanying type column says so
         [ 'nt_delegate',        'nt_object_id', "nt_object_type = 'USER'" ],
         [ 'nt_delegate_log',    'nt_object_id', "nt_object_type = 'USER'" ],
         [ 'nt_user_global_log', 'object_id',    "object = 'user'" ],
         [ 'nt_user_global_log', 'target_id',    "target = 'user'" ],
-    ) {
+        )
+    {
         my ( $table, $column, $cond ) = @$ref;
         my $present = _table_exists($table);
         next if defined $present && !$present;
@@ -307,7 +342,8 @@ sub _table_exists {
     my ($table) = @_;
     my ($count) = _try_list(
         "SELECT COUNT(*) FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'");
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'"
+    );
     return $count;
 }
 
@@ -316,7 +352,8 @@ sub _column_attr {
     my ($value) = _try_list(
         "SELECT $attr FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = '$table' AND COLUMN_NAME = '$column'");
+              AND TABLE_NAME = '$table' AND COLUMN_NAME = '$column'"
+    );
     return $value;
 }
 
@@ -344,9 +381,8 @@ sub _existing_fks {
     my $rows;
     eval {
         $rows = $dbh->query(
-            "SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c FROM information_schema.TABLE_CONSTRAINTS " .
-                "WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'"
-        )->hashes;
+            "SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c FROM information_schema.TABLE_CONSTRAINTS "
+                . "WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'" )->hashes;
     };
     my %existing;
     return \%existing if !$rows;
@@ -405,7 +441,9 @@ sub _fold_name_2_43 {
 # and IPSECKEY 45 when its gateway type (priority) is 3; description for
 # NAPTR 35, its replacement. RRSIG packs its signer's name into address beside
 # a signature whose case matters, so it keeps its spelling.
-sub _name_rdata_2_43 {"type_id IN (2, 5, 12, 15, 30, 33, 39, 47, 64, 65) OR (type_id = 45 AND priority = 3)"}
+sub _name_rdata_2_43 {
+    "type_id IN (2, 5, 12, 15, 30, 33, 39, 47, 64, 65) OR (type_id = 45 AND priority = 3)";
+}
 
 sub _name_columns_2_43 {
     return (
@@ -478,7 +516,8 @@ sub _sql_2_43 {
         my @dupes = _try_list(
             "SELECT name FROM nt_nameserver_export_type GROUP BY name HAVING COUNT(*) > 1");
         if (@dupes) {
-            print STDERR "\n\nThe v2.43 unique key on nt_nameserver_export_type.name cannot be added\n"
+            print STDERR
+                "\n\nThe v2.43 unique key on nt_nameserver_export_type.name cannot be added\n"
                 . "because these export types are listed more than once:\n\n";
             print STDERR "  $_\n" for @dupes;
             print STDERR "\nDelete the rows no nameserver references, then re-run upgrade.pl.\n\n";
@@ -488,8 +527,9 @@ sub _sql_2_43 {
 
     # the API refuses to create a record that duplicates another, but keeps
     # what is already stored
-    my $address           = "IF(" . _name_rdata_2_43() . ", LOWER(address), address)";
-    my $rdata_description = "IF(type_id IN (30, 35, 45, 47), IF(type_id = 35, LOWER(description), description), NULL)";
+    my $address = "IF(" . _name_rdata_2_43() . ", LOWER(address), address)";
+    my $rdata_description =
+        "IF(type_id IN (30, 35, 45, 47), IF(type_id = 35, LOWER(description), description), NULL)";
     my @dupes = $dbh->query(
         "SELECT nt_zone_id, LOWER(name), type_id, COUNT(*) FROM nt_zone_record
           WHERE deleted = 0
@@ -505,14 +545,15 @@ sub _sql_2_43 {
         print "\n";
     }
 
-    my $sql = join '', map { _add_column( 'nt_nameserver', $_, 'JSON NULL DEFAULT NULL' ) }
-        _ns_columns_2_43();
+    my $sql = join '',
+        map { _add_column( 'nt_nameserver', $_, 'JSON NULL DEFAULT NULL' ) } _ns_columns_2_43();
     $sql .= "ALTER TABLE nt_nameserver_export_type ADD UNIQUE KEY `name` (`name`);\n"
         if !_index_exists( 'nt_nameserver_export_type', 'name' );
     $sql .= "DROP TABLE IF EXISTS `$_`;\n" for grep { _table_exists($_) } _summary_tables_2_43();
 
     my %lower = _records_to_lower_2_43();
-    $sql .= "UPDATE nt_zone_record SET $_ = LOWER($_), `timestamp` = `timestamp` WHERE $lower{$_};\n"
+    $sql .=
+        "UPDATE nt_zone_record SET $_ = LOWER($_), `timestamp` = `timestamp` WHERE $lower{$_};\n"
         for qw/ name address description /;
 
     # values hold ';' and whitespace the driver would split and collapse
@@ -542,12 +583,12 @@ sub _sql_test_2_42 {
     my ($pending_zones)   = _try_list("SELECT COUNT(*) FROM nt_zone z WHERE z.zone <> $zone");
     my ($pending_records) = _try_list("SELECT COUNT(*) FROM $join WHERE ($absolute) OR ($apex)");
     return 0 if $pending_zones || $pending_records;
-    return 0 if $r < 2.42;      # do it! bump db_version
+    return 0 if $r < 2.42;                            # do it! bump db_version
     return 1;
 }
 
 sub _sql_2_42 {
-    my $zone = _canonical_zone_2_42();
+    my $zone  = _canonical_zone_2_42();
     my @taken = $dbh->query(
         "SELECT z.nt_zone_id, z.zone FROM nt_zone z
            JOIN (SELECT $zone AS name FROM nt_zone z WHERE z.deleted = 0
@@ -596,8 +637,7 @@ sub _repair_user_orphans_2_41 {
     # the TTL-sync cascade (Zone/Record/Sanity.pm, fixed alongside this) logged
     # sibling records as 'modified' with nt_user_id=0 in the same second as the
     # attributed triggering edit; remap only when that actor is unambiguous
-    my ($zeros) = _try_list(
-        "SELECT COUNT(*) FROM nt_zone_record_log WHERE nt_user_id = 0");
+    my ($zeros) = _try_list("SELECT COUNT(*) FROM nt_zone_record_log WHERE nt_user_id = 0");
     if ($zeros) {
         my $q = "UPDATE nt_zone_record_log o
             JOIN (
@@ -634,7 +674,8 @@ sub _repair_user_orphans_2_41 {
         $orphan_ids{$_} = 1 for _try_list(
             "SELECT DISTINCT l.nt_user_id FROM `$table` l
                 LEFT JOIN nt_user u ON u.nt_user_id = l.nt_user_id
-                WHERE u.nt_user_id IS NULL AND l.nt_user_id <> 0");
+                WHERE u.nt_user_id IS NULL AND l.nt_user_id <> 0"
+        );
     }
     if (%orphan_ids) {
         my ($group_id) = _try_list("SELECT MIN(nt_group_id) FROM nt_group");
@@ -661,8 +702,8 @@ sub _repair_user_orphans_2_41 {
 }
 
 sub _ensure_unattributed_user {
-    my ($id) = _try_list(
-        "SELECT nt_user_id FROM nt_user WHERE username = 'unattributed' AND deleted = 1");
+    my ($id) =
+        _try_list("SELECT nt_user_id FROM nt_user WHERE username = 'unattributed' AND deleted = 1");
     return $id if $id;
 
     my ($group_id) = _try_list("SELECT MIN(nt_group_id) FROM nt_group");
@@ -686,7 +727,7 @@ sub _sql_2_41 {
     my $convert_to_innodb = engine_innodb(@tables);
     my $existing          = _existing_fks();
 
-    my @pending = grep { !$existing->{ $_->[0] }{ $_->[1] } } _fks_2_41();   # resumable
+    my @pending = grep { !$existing->{ $_->[0] }{ $_->[1] } } _fks_2_41();    # resumable
 
     my @orphans;
     for my $fk (@pending) {
@@ -735,7 +776,8 @@ sub _sql_test_2_40 {
 
     return 1 if !_table_exists('nt_nameserver_export_type');
 
-    my ($normalized) = _try_list("SELECT id FROM nt_nameserver_export_type WHERE id=6 AND name='nsd'");
+    my ($normalized) =
+        _try_list("SELECT id FROM nt_nameserver_export_type WHERE id=6 AND name='nsd'");
     return 0 if !$normalized;
 
     return $r >= 2.40 ? 1 : 0;
@@ -763,22 +805,23 @@ sub _tables_2_35 {
 
 sub _sql_test_2_35 {
     my $r = _get_db_version();
-    return 1 if !defined $r;                     # query failed
+    return 1 if !defined $r;    # query failed
 
     return 0 if !_column_exists( 'nt_zone_log', 'location' );
 
     # a partial 2.35 run (e.g. killed by the MyISAM key-length limit) leaves
     # some tables unconverted; the block is idempotent, so re-apply
-    my $tables = join ',', map {"'$_'"} _tables_2_35();
+    my $tables        = join ',', map {"'$_'"} _tables_2_35();
     my ($unconverted) = _try_list(
         "SELECT COUNT(*) FROM information_schema.TABLES
             WHERE TABLE_SCHEMA = DATABASE()
               AND TABLE_NAME IN ($tables)
-              AND TABLE_COLLATION NOT LIKE 'utf8mb4%'");
+              AND TABLE_COLLATION NOT LIKE 'utf8mb4%'"
+    );
     return 0 if $unconverted;
 
     my $addr_len = _column_attr( 'nt_zone_record', 'address', 'CHARACTER_MAXIMUM_LENGTH' );
-    return 0 if $addr_len && $addr_len < 5120;   # column not yet widened
+    return 0 if $addr_len && $addr_len < 5120;    # column not yet widened
 
     return $r >= 2.35 ? 1 : 0;
 }
@@ -786,14 +829,34 @@ sub _sql_test_2_35 {
 # columns widened to utf8mb4 by the v2.35 ALTERs below: table => { column => chars }
 sub _new_widths_2_35 {
     return (
-        nt_nameserver      => { name => 127, description => 255, address => 127, address6 => 127, remote_login => 127 },
-        nt_zone            => { zone => 255, mailaddr => 127, description => 255, location => 8 },
-        nt_zone_log        => { zone => 255, mailaddr => 127, description => 255, location => 8 },
-        nt_zone_record     => { name => 255, description => 255, address => 5120, other => 512, location => 2 },
-        nt_zone_record_log => { name => 255, description => 255, address => 5120, other => 512, location => 2 },
-        nt_user            => { first_name => 120, last_name => 160, username => 200, password => 1020, email => 400 },
-        nt_user_log        => { first_name => 120, last_name => 160, username => 200, password => 1020, email => 400 },
-        nt_group           => { name => 255 },
+        nt_nameserver => {
+            name         => 127,
+            description  => 255,
+            address      => 127,
+            address6     => 127,
+            remote_login => 127
+        },
+        nt_zone        => { zone => 255, mailaddr => 127, description => 255, location => 8 },
+        nt_zone_log    => { zone => 255, mailaddr => 127, description => 255, location => 8 },
+        nt_zone_record =>
+            { name => 255, description => 255, address => 5120, other => 512, location => 2 },
+        nt_zone_record_log =>
+            { name => 255, description => 255, address => 5120, other => 512, location => 2 },
+        nt_user => {
+            first_name => 120,
+            last_name  => 160,
+            username   => 200,
+            password   => 1020,
+            email      => 400
+        },
+        nt_user_log => {
+            first_name => 120,
+            last_name  => 160,
+            username   => 200,
+            password   => 1020,
+            email      => 400
+        },
+        nt_group => { name => 255 },
     );
 }
 
@@ -804,8 +867,8 @@ sub _new_widths_2_35 {
 # prefixes the current create scripts use.
 sub _index_heal_2_35 {
     my %widths = _new_widths_2_35();
-    my $limit  = 3072;    # InnoDB max key bytes; utf8mb4 is 4 bytes/char
-    my $prefix = 191;     # canonical prefix length, matches sql/*.sql
+    my $limit  = 3072;                 # InnoDB max key bytes; utf8mb4 is 4 bytes/char
+    my $prefix = 191;                  # canonical prefix length, matches sql/*.sql
 
     my ( $drop, $add ) = ( '', '' );
     my $has_user_idx1 = 0;
@@ -841,12 +904,13 @@ sub _index_heal_2_35 {
         for my $name ( sort keys %idx ) {
             my $projected = 0;
             for my $part ( @{ $idx{$name} } ) {
+
                 # 32: a column not widened here (int, enum, ...)
                 $projected += ( $chars_of->($part) // 32 ) * 4;
             }
             next if $projected <= $limit;
 
-            if ( !$idx{$name}[0]{n} ) {            # NON_UNIQUE=0
+            if ( !$idx{$name}[0]{n} ) {    # NON_UNIQUE=0
                 die "Index $table.$name would exceed InnoDB's $limit-byte limit after the\n"
                     . "utf8mb4 conversion, and it is UNIQUE, so it cannot be safely rebuilt\n"
                     . "with column prefixes. Please resolve it manually, then re-run.\n";
@@ -870,7 +934,8 @@ sub _index_heal_2_35 {
     # a prior partial run (or manual remediation) may have dropped nt_user_idx1
     # without re-creating it; restore the canonical form from 02_nt_user.sql
     if ( !$has_user_idx1 ) {
-        $add .= "ALTER TABLE `nt_user` ADD KEY `nt_user_idx1` (`username`($prefix),`password`($prefix));\n";
+        $add .=
+            "ALTER TABLE `nt_user` ADD KEY `nt_user_idx1` (`username`($prefix),`password`($prefix));\n";
     }
 
     return ( $drop, $add );
@@ -888,8 +953,8 @@ sub _utf8_preflight_2_35 {
             my $count;
             eval {
                 ($count) = $dbh->query(
-                    "SELECT COUNT(*) FROM `$table` WHERE `$col` <> CONVERT(`$col` USING ASCII)"
-                )->list;
+                    "SELECT COUNT(*) FROM `$table` WHERE `$col` <> CONVERT(`$col` USING ASCII)")
+                    ->list;
             };
             push @nonascii, "  $table.$col: $count row(s)" if $count;
         }
@@ -1071,13 +1136,15 @@ sub _sql_test_2_27 {
     my $r = _get_db_version();
     return 1 if !defined $r;    # query failed
 
-    my ($timeout) = _try_list("SELECT option_value FROM nt_options WHERE option_name='session_timeout'");
+    my ($timeout) =
+        _try_list("SELECT option_value FROM nt_options WHERE option_name='session_timeout'");
     return 0 if !$timeout;
     return $r >= 2.27 ? 1 : 0;
 }
 
 sub _sql_2_27 {
-    my $sql = join '', map { _add_column( $_, 'pass_salt', 'VARCHAR(16) AFTER password' ) }
+    my $sql = join '',
+        map { _add_column( $_, 'pass_salt', 'VARCHAR(16) AFTER password' ) }
         qw/ nt_user nt_user_log /;
 
     return $sql . <<EO_SQL_2_27;
@@ -1102,10 +1169,12 @@ sub _sql_test_2_24 {
 
 sub _sql_2_24 {
     my $sql = join '',
-        _add_column( 'nt_nameserver',     'address6',       'VARCHAR(127) NULL DEFAULT NULL AFTER address' ),
-        _add_column( 'nt_nameserver',     'remote_login',   'VARCHAR(127) DEFAULT NULL AFTER address6' ),
-        _add_column( 'nt_nameserver',     'export_type_id', "INT UNSIGNED DEFAULT '1' AFTER remote_login" ),
-        _add_column( 'nt_nameserver_log', 'address6',       'VARCHAR(127) NULL DEFAULT NULL AFTER address' ),
+        _add_column( 'nt_nameserver', 'address6', 'VARCHAR(127) NULL DEFAULT NULL AFTER address' ),
+        _add_column( 'nt_nameserver', 'remote_login', 'VARCHAR(127) DEFAULT NULL AFTER address6' ),
+        _add_column( 'nt_nameserver', 'export_type_id',
+        "INT UNSIGNED DEFAULT '1' AFTER remote_login" ),
+        _add_column( 'nt_nameserver_log', 'address6',
+        'VARCHAR(127) NULL DEFAULT NULL AFTER address' ),
         _add_column( 'nt_nameserver_log', 'export_type_id', 'INT UNSIGNED NULL AFTER address6' );
 
     # migrate & drop export_format, unless a previous run already did
@@ -1155,8 +1224,8 @@ sub _sql_test_2_18 {
 }
 
 sub _sql_2_18 {
-    return _add_column( 'resource_record_type', 'obsolete', "TINYINT(1) NOT NULL DEFAULT '0' AFTER forward" )
-        . <<EO_SQL_2_18;
+    return _add_column( 'resource_record_type', 'obsolete',
+        "TINYINT(1) NOT NULL DEFAULT '0' AFTER forward" ) . <<EO_SQL_2_18;
 REPLACE INTO `resource_record_type`
  (`id`, `name`, `description`, `reverse`, `forward`, `obsolete`)
 VALUES
@@ -1191,18 +1260,19 @@ sub _sql_2_17 {
 
 sub _sql_test_2_16 {
     my $r = _get_db_version();
-    return 1 if !defined $r;       # query failed
+    return 1 if !defined $r;    # query failed
 
     return 0 if !_column_exists( 'nt_perm', 'usable_ns' );
-    return 0 if $r eq '2.15';      # do it!
-    return 1;                      # don't update
+    return 0 if $r eq '2.15';                                # do it!
+    return 1;                                                # don't update
 }
 
 sub _sql_2_16 {
     my $sql = _add_column( 'nt_perm', 'usable_ns', 'VARCHAR(50) AFTER self_write' );
 
     if ( _column_exists( 'nt_perm', 'usable_ns0' ) ) {
-        $sql .= "UPDATE nt_perm SET usable_ns=(CONCAT_WS(',', usable_ns0,usable_ns1,usable_ns2,usable_ns3,usable_ns4,usable_ns5,usable_ns6,usable_ns7,usable_ns8,usable_ns9));\n";
+        $sql .=
+            "UPDATE nt_perm SET usable_ns=(CONCAT_WS(',', usable_ns0,usable_ns1,usable_ns2,usable_ns3,usable_ns4,usable_ns5,usable_ns6,usable_ns7,usable_ns8,usable_ns9));\n";
     }
     for my $n ( 0 .. 9 ) {
         $sql .= "ALTER TABLE nt_perm DROP column usable_ns$n;\n"
@@ -1712,9 +1782,8 @@ PROMPT:
 }
 
 sub encode_utf8 {
-    return join '', map {
-        "ALTER TABLE $_ CHARACTER SET = utf8;\nALTER TABLE $_ COLLATE = utf8_bin;\n"
-    } @_;
+    return join '',
+        map {"ALTER TABLE $_ CHARACTER SET = utf8;\nALTER TABLE $_ COLLATE = utf8_bin;\n"} @_;
 }
 
 # ALTER DATABASE without a name targets the DSN's database, whatever it is called
@@ -1729,10 +1798,9 @@ sub engine_innodb {
 
     my %engines;
     eval {
-        my $rows = $dbh->query(
-            "SELECT TABLE_NAME AS t, ENGINE AS e FROM information_schema.TABLES " .
-                "WHERE TABLE_SCHEMA = DATABASE()"
-        )->hashes;
+        my $rows =
+            $dbh->query( "SELECT TABLE_NAME AS t, ENGINE AS e FROM information_schema.TABLES "
+                . "WHERE TABLE_SCHEMA = DATABASE()" )->hashes;
         for my $row ( @{ $rows || [] } ) {
             $engines{ $row->{t} } = $row->{e};
         }
@@ -1741,7 +1809,7 @@ sub engine_innodb {
     my $string = '';
     foreach my $table_name (@table_names) {
         my $engine = $engines{$table_name} || '';
-        next if uc($engine) eq 'INNODB';            # skip tables already on InnoDB
+        next if uc($engine) eq 'INNODB';    # skip tables already on InnoDB
         $string .= "ALTER TABLE $table_name ENGINE = InnoDB;\n";
     }
     return $string;
@@ -1749,7 +1817,7 @@ sub engine_innodb {
 
 sub get_db_creds_from_nictoolserver_conf {
 
-    my ($file) = grep { -f }
+    my ($file) = grep {-f}
         qw( lib/nictoolserver.conf ../lib/nictoolserver.conf ../nictoolserver.conf nictoolserver.conf );
     return if !$file;
 
@@ -1759,7 +1827,7 @@ sub get_db_creds_from_nictoolserver_conf {
     close $fh;
 
     ($dsn)     = $contents =~ m/['"](DBI:(?:mysql|MariaDB).*?)["']/ if !$dsn;
-    ($db_user) = $contents =~ m/db_user\s+=\s+'(\w+)'/             if !$db_user;
+    ($db_user) = $contents =~ m/db_user\s+=\s+'(\w+)'/              if !$db_user;
     ($db_pass) = $contents =~ m/db_pass\s+=\s+'(.*)?'/              if !$db_pass;
 }
 
@@ -1781,7 +1849,7 @@ You made a backup already, right?
 Hit return to continue...
 };
 
-        my $r = <STDIN>;
+    my $r = <STDIN>;
 }
 
 sub _get_db_version {

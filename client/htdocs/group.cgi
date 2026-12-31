@@ -257,7 +257,9 @@ sub display_group_list {
                 my $js_hname = $nt_obj->esc( $nt_obj->js_escape($hname) );
                 print qq[
    <li class="center first">
-    <a href="group.cgi?nt_group_id=$gid&amp;delete=$ggid&amp;csrf_token=] . $nt_obj->get_csrf_token() . qq[" onClick="return confirm('Delete $js_hname and all associated data?');"><img src="$NicToolClient::image_dir/trash.gif" alt="trash"></a></li>];
+    <a href="group.cgi?nt_group_id=$gid&amp;delete=$ggid&amp;csrf_token=]
+                    . $nt_obj->get_csrf_token()
+                    . qq[" onClick="return confirm('Delete $js_hname and all associated data?');"><img src="$NicToolClient::image_dir/trash.gif" alt="trash"></a></li>];
             }
             else {
                 print qq[

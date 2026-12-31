@@ -94,18 +94,18 @@ sub _valid_export_paths {
         my $val = $data->{$field};
         if ( $val !~ m{^/[A-Za-z0-9_./-]*$} ) {
             $self->error( $field,
-                "Invalid $field: must be an absolute path containing only "
-                . "letters, digits, _ . / -" );
+                      "Invalid $field: must be an absolute path containing only "
+                    . "letters, digits, _ . / -" );
             next;
         }
+
         # Reject `..` as a whole path component; bare dots in filenames are fine.
         if ( grep { $_ eq '..' } split m{/}, $val ) {
             $self->error( $field,
                 "Invalid $field: path traversal components ('..') are not allowed" );
         }
         if ( $val =~ m{//} ) {
-            $self->error( $field,
-                "Invalid $field: empty path components ('//') are not allowed" );
+            $self->error( $field, "Invalid $field: empty path components ('//') are not allowed" );
         }
     }
 
@@ -114,8 +114,8 @@ sub _valid_export_paths {
     if ( defined $data->{remote_login} && length $data->{remote_login} ) {
         if ( $data->{remote_login} !~ /^[A-Za-z_][A-Za-z0-9_-]{0,31}$/ ) {
             $self->error( 'remote_login',
-                "Invalid remote_login: must match POSIX username "
-                . "(letters, digits, underscore, dash; 1-32 chars)" );
+                      "Invalid remote_login: must match POSIX username "
+                    . "(letters, digits, underscore, dash; 1-32 chars)" );
         }
     }
 }

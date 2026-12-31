@@ -5,7 +5,8 @@ use ExtUtils::MakeMaker;
 
 my %WriteMakefileArgs = (
     "ABSTRACT" => "CGI Interface to NicToolServer",
-    "AUTHOR"   => "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
+    "AUTHOR"   =>
+        "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
     "CONFIGURE_REQUIRES" => { "ExtUtils::MakeMaker" => 0 },
     "DISTNAME"           => "NicToolClient",
     "EXE_FILES"          => [],

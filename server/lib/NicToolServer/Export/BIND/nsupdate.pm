@@ -314,7 +314,10 @@ sub zr_srv {
     my $port     = $self->{nte}->is_ip_port( $r->{other} );
 
     # srvce.prot.name  ttl  class   rr  pri  weight port target
-    return "update $mode " . $self->_fqdn($r) . " $r->{ttl} SRV $priority $weight $port $r->{address}\n";
+    return
+          "update $mode "
+        . $self->_fqdn($r)
+        . " $r->{ttl} SRV $priority $weight $port $r->{address}\n";
 }
 
 sub zr_aaaa {
@@ -447,7 +450,10 @@ sub zr_uri {
     my $weight   = $self->{nte}->is_ip_port( $r->{weight} );
 
     # Owner Name     ttl  class   rr  pri  weight target
-    return "update $mode " . $self->_fqdn($r) . " $r->{ttl} URI $priority $weight \"$r->{address}\"\n";
+    return
+          "update $mode "
+        . $self->_fqdn($r)
+        . " $r->{ttl} URI $priority $weight \"$r->{address}\"\n";
 }
 
 sub zr_caa {

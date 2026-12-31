@@ -115,7 +115,8 @@ sub _get_ns_zones_unpublished {
     my $zone = 'never-published.example.com';
     $export->exec_query( "INSERT INTO nt_zone (nt_group_id, zone) VALUES (1, ?)", [$zone] );
     my $r;
-    stdout_like { $r = $export->get_ns_zones( publish_ts => 1, zone => $zone ) } qr/retrieved 1 zones/,
+    stdout_like { $r = $export->get_ns_zones( publish_ts => 1, zone => $zone ) }
+    qr/retrieved 1 zones/,
         'get_ns_zones, publish_ts';
     is( scalar @$r, 1, 'get_ns_zones, publish_ts, includes a zone never published' );
     $export->exec_query( "DELETE FROM nt_zone WHERE zone=?", [$zone] );
@@ -284,6 +285,7 @@ sub _zr_nsec3param {
 }
 
 sub _zr_txt {
+
     # plain short TXT
     $r = $export->{export_class}->zr_txt(
         {   name    => 'txt.simerson.com.',
@@ -316,7 +318,7 @@ sub _zr_txt {
     );
     cmp_ok(
         $r, 'eq',
-        "'txt.simerson.com.:" . ( 'a' x 300 ). ":86400::\n",
+        "'txt.simerson.com.:" . ( 'a' x 300 ) . ":86400::\n",
         'zr_txt over 255 bytes split correctly'
     );
 

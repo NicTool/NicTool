@@ -373,7 +373,8 @@ sub test_self_password_change {
     my %new = ( username => 'testuser1', password => 'testpass3', password2 => 'testpass3' );
     sanity_error_ok( $client->edit_user( nt_user_id => $uid1, %new ),
         qr/Current password is required/ );
-    sanity_error_ok( $client->edit_user( nt_user_id => $uid1, current_password => 'wrongpass', %new ),
+    sanity_error_ok(
+        $client->edit_user( nt_user_id => $uid1, current_password => 'wrongpass', %new ),
         qr/Current password is incorrect/ );
     noerrok( $client->edit_user( nt_user_id => $uid1, current_password => 'testpass', %new ) );
     noerrok( $client->logout );
@@ -496,25 +497,25 @@ sub test_delete_users {
 sub test_secure_compare {
 
     # equal strings
-    ok( NicToolServer::User::_secure_compare( 'abc',         'abc' ),         'equal short' );
-    ok( NicToolServer::User::_secure_compare( 'a' x 64,      'a' x 64 ),      'equal long' );
-    ok( NicToolServer::User::_secure_compare( '',            '' ),            'equal empty' );
+    ok( NicToolServer::User::_secure_compare( 'abc',    'abc' ),    'equal short' );
+    ok( NicToolServer::User::_secure_compare( 'a' x 64, 'a' x 64 ), 'equal long' );
+    ok( NicToolServer::User::_secure_compare( '',       '' ),       'equal empty' );
 
     # unequal same length
-    ok( !NicToolServer::User::_secure_compare( 'abc',        'abd' ),         'differ last byte' );
-    ok( !NicToolServer::User::_secure_compare( 'xbc',        'abc' ),         'differ first byte' );
+    ok( !NicToolServer::User::_secure_compare( 'abc', 'abd' ), 'differ last byte' );
+    ok( !NicToolServer::User::_secure_compare( 'xbc', 'abc' ), 'differ first byte' );
 
     # different length must not match
-    ok( !NicToolServer::User::_secure_compare( 'abc',        'abcd' ),        'shorter vs longer' );
-    ok( !NicToolServer::User::_secure_compare( '',           'a' ),           'empty vs non-empty' );
+    ok( !NicToolServer::User::_secure_compare( 'abc', 'abcd' ), 'shorter vs longer' );
+    ok( !NicToolServer::User::_secure_compare( '',    'a' ),    'empty vs non-empty' );
 
     # undef inputs return false, never die
-    ok( !NicToolServer::User::_secure_compare( undef,        'abc' ),         'undef a' );
-    ok( !NicToolServer::User::_secure_compare( 'abc',        undef ),         'undef b' );
-    ok( !NicToolServer::User::_secure_compare( undef,        undef ),         'undef both' );
+    ok( !NicToolServer::User::_secure_compare( undef, 'abc' ), 'undef a' );
+    ok( !NicToolServer::User::_secure_compare( 'abc', undef ), 'undef b' );
+    ok( !NicToolServer::User::_secure_compare( undef, undef ), 'undef both' );
 
     # high-byte / unicode-ish bytes
-    ok( NicToolServer::User::_secure_compare( "\xff\x00\xff", "\xff\x00\xff" ), 'binary equal' );
+    ok( NicToolServer::User::_secure_compare( "\xff\x00\xff",  "\xff\x00\xff" ), 'binary equal' );
     ok( !NicToolServer::User::_secure_compare( "\xff\x00\xff", "\xff\x01\xff" ), 'binary differ' );
 }
 
@@ -527,8 +528,11 @@ sub test_valid_password {
     for my $cost ( 5_000, 220_000 ) {
         my $stored = $cost . '$'
             . unpack( "H*", Crypt::KeyDerivation::pbkdf2( $pass, $salt, $cost, 'SHA512' ) );
-        ok( $user->valid_password( $pass,   $stored, 'u@example.com', $salt ), "self-describing cost $cost accepts correct password" );
-        ok( !$user->valid_password( 'wrong', $stored, 'u@example.com', $salt ), "self-describing cost $cost rejects wrong password" );
+        ok( $user->valid_password( $pass, $stored, 'u@example.com', $salt ),
+            "self-describing cost $cost accepts correct password"
+        );
+        ok( !$user->valid_password( 'wrong', $stored, 'u@example.com', $salt ),
+            "self-describing cost $cost rejects wrong password" );
     }
 
     # stored cost is untrusted input: refuse amplification beyond v3's cap,
@@ -548,7 +552,7 @@ sub test_valid_password {
         my $ldap_user = bless { ldap_hit => 0 }, 'NicToolServer::User';
         no warnings 'redefine';
         local *NicToolServer::User::verify_ldap_user = sub { $_[0]->{ldap_hit} = 1; return 1 };
-        local $NicToolServer::ldap_servers = ['ldap.example.com'];
+        local $NicToolServer::ldap_servers           = ['ldap.example.com'];
         my $stored = "220000\$"
             . unpack( "H*", Crypt::KeyDerivation::pbkdf2( $pass, $salt, 220_000, 'SHA512' ) );
         ok( $ldap_user->valid_password( 'wrong', $stored, 'u@example.com', $salt ),
@@ -558,6 +562,8 @@ sub test_valid_password {
 
     # legacy raw PBKDF2-5000 hex rows still verify
     my $legacy = $user->get_pbkdf2_hash( $pass, $salt );
-    ok( $user->valid_password( $pass,    $legacy, 'u@example.com', $salt ), 'legacy PBKDF2-5000 accepts correct password' );
-    ok( !$user->valid_password( 'wrong', $legacy, 'u@example.com', $salt ), 'legacy PBKDF2-5000 rejects wrong password' );
+    ok( $user->valid_password( $pass, $legacy, 'u@example.com', $salt ),
+        'legacy PBKDF2-5000 accepts correct password' );
+    ok( !$user->valid_password( 'wrong', $legacy, 'u@example.com', $salt ),
+        'legacy PBKDF2-5000 rejects wrong password' );
 }

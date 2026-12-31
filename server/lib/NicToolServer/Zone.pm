@@ -57,7 +57,10 @@ sub pack_nameservers {
     my @nsids = $self->dbix->query( $query, $data->{nt_zone_id} )->flat;
     return [] if scalar @nsids == 0;
 
-    my $sql = "SELECT " . $self->nameserver_columns('nt_nameserver') . ",nt_zone.nt_zone_id FROM nt_nameserver,nt_zone
+    my $sql =
+          "SELECT "
+        . $self->nameserver_columns('nt_nameserver')
+        . ",nt_zone.nt_zone_id FROM nt_nameserver,nt_zone
         WHERE nt_nameserver.nt_nameserver_id IN ("
         . join( ',', @nsids ) . ") AND nt_zone.nt_zone_id = ?";
     my $nameservers = $self->exec_query( $sql, $data->{nt_zone_id} );
@@ -126,7 +129,8 @@ sub get_zone_record_log {
         type => {
             timefield   => 0,
             quicksearch => 0,
-            field       => '(SELECT rrt.name FROM resource_record_type rrt WHERE rrt.id = nt_zone_record_log.type_id)'
+            field       =>
+                '(SELECT rrt.name FROM resource_record_type rrt WHERE rrt.id = nt_zone_record_log.type_id)'
         },
         address => {
             timefield   => 0,
@@ -188,8 +192,7 @@ sub get_zone_record_log {
         #          AND nt_zone_record_log.nt_log_action_id = nt_log_action.nt_log_action_id "
         . "AND nt_zone_record_log.nt_user_id = nt_user.nt_user_id
            AND nt_zone_record_log.nt_zone_id = "
-        . $dbh->quote( $data->{nt_zone_id} )
-        . $self->and_conditions_sql($conditions);
+        . $dbh->quote( $data->{nt_zone_id} ) . $self->and_conditions_sql($conditions);
     $sql .= $self->order_by_sql($sortby);
     my ( $limit_sql, $limit_params ) = $self->sql_limit_clause($r_data);
     $sql .= $limit_sql;
@@ -238,7 +241,7 @@ sub get_group_zones_log {
     my $r_data = { error_code => 200, error_msg => 'OK', log => [] };
 
     my @group_list =
-        $data->{include_subgroups}
+          $data->{include_subgroups}
         ? $self->group_with_subgroup_ids( $data->{nt_group_id} )
         : $data->{nt_group_id};
 
@@ -248,8 +251,7 @@ sub get_group_zones_log {
           AND nt_zone_log.nt_user_id = nt_user.nt_user_id
           AND nt_zone.nt_group_id = nt_group.nt_group_id
           AND nt_zone.nt_group_id IN("
-        . join( ',', @group_list ) . ")"
-        . $self->and_conditions_sql($conditions);
+        . join( ',', @group_list ) . ")" . $self->and_conditions_sql($conditions);
 
     my $c = $self->exec_query($sql);
     $r_data->{total} = $c->[0]{count};
@@ -265,8 +267,7 @@ sub get_group_zones_log {
            AND nt_zone_log.nt_user_id = nt_user.nt_user_id
            AND nt_zone.nt_group_id = nt_group.nt_group_id
            AND nt_zone.nt_group_id IN("
-        . join( ',', @group_list ) . ")"
-        . $self->and_conditions_sql($conditions);
+        . join( ',', @group_list ) . ")" . $self->and_conditions_sql($conditions);
     $sql .= $self->order_by_sql($sortby);
     my ( $limit_sql, $limit_params ) = $self->sql_limit_clause($r_data);
     $sql .= $limit_sql;
@@ -310,13 +311,14 @@ sub get_group_zones {
         timefield   => 0,
         quicksearch => 0,
         field       => '(SELECT g.name FROM nt_group g WHERE g.nt_group_id = nt_zone.nt_group_id)'
-    } if $data->{include_subgroups};
+        }
+        if $data->{include_subgroups};
 
     my $conditions = $self->format_search_conditions( $data, \%field_map );
 
     #warn "conditions: ".Data::Dumper::Dumper($conditions);
     my @group_list =
-        $data->{include_subgroups}
+          $data->{include_subgroups}
         ? $self->group_with_subgroup_ids( $data->{nt_group_id} )
         : $data->{nt_group_id};
 

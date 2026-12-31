@@ -130,8 +130,7 @@ $dbh->do("CREATE DATABASE $db");
 $dbh->do("DROP USER IF EXISTS '$db_user'\@'$user_host'");
 
 # Try mysql_native_password first (MySQL 8.0+), fall back for MariaDB
-my $created = $dbh->do(
-    "CREATE USER '$db_user'\@'$user_host' IDENTIFIED BY $q_pass");
+my $created = $dbh->do("CREATE USER '$db_user'\@'$user_host' IDENTIFIED BY $q_pass");
 if ( !$created ) {
     $dbh->do("CREATE USER '$db_user'\@'$user_host' IDENTIFIED BY $q_pass");
 }
@@ -188,8 +187,8 @@ sub get_dbh {
 #########################################################################\n";
 
     $db_engine = setting( 'DB_ENGINE', $db_engine, sub { answer( "database engine", 'mysql' ) } );
-    my $db_host = setting( 'DB_HOSTNAME', $db_hostname,
-        sub { answer( "database hostname", '127.0.0.1' ) } );
+    my $db_host =
+        setting( 'DB_HOSTNAME', $db_hostname, sub { answer( "database hostname", '127.0.0.1' ) } );
     my $db_root_pw = setting( 'DB_ROOT_PASSWORD', $db_root_password,
         sub { answer_secret("mysql root password") } );
     print "\n";
@@ -251,7 +250,7 @@ sub get_password {
 }
 
 sub get_sql_files {
-    my @r = sort grep { -f } glob '*.sql';
+    my @r = sort grep {-f} glob '*.sql';
     die "didn't find *.sql files. Are you running this in the sql dir?\n" if @r < 8;
     return @r;
 }

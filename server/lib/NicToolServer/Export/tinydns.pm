@@ -255,12 +255,12 @@ sub zr_txt {
     $r->{address} =~ s/"$//;      # strip trailing quote
     $r->{address} =~ s/" "//g;    # strip embedded BIND TXT separators
 
-    return "'"                                     # special char '
-        . $self->qualify( $r->{name} )             # fqdn
-        . ':' . $self->escape( $r->{address} )     # s
-        . ':' . $r->{ttl}                          # ttl
-        . ':' . ($r->{timestamp} // '')            # timestamp
-        . ':' . ($r->{location} // '')             # lo
+    return "'"                                    # special char '
+        . $self->qualify( $r->{name} )            # fqdn
+        . ':' . $self->escape( $r->{address} )    # s
+        . ':' . $r->{ttl}                         # ttl
+        . ':' . ( $r->{timestamp} // '' )         # timestamp
+        . ':' . ( $r->{location}  // '' )         # lo
         . "\n";
 }
 

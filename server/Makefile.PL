@@ -9,10 +9,10 @@ unless ( eval { require DBD::mysql; DBD::mysql->VERSION('4.050'); 1 } ) {
     my ( $libs, $ver ) =
         map { my $o = `$cfg --$_ 2>/dev/null` // ''; chomp $o; $o } qw(libs version);
     my $client =
-        !$libs                                    ? "not found: no $cfg on PATH"
-      : $libs =~ /-lmariadb\b/                    ? "MariaDB Connector/C ($cfg --libs: $libs)"
-      : ( $ver =~ /^(\d+)/ ? $1 : 0 ) < 8         ? "$ver, older than 8.0"
-      :                                             '';
+         !$libs                             ? "not found: no $cfg on PATH"
+        : $libs =~ /-lmariadb\b/            ? "MariaDB Connector/C ($cfg --libs: $libs)"
+        : ( $ver =~ /^(\d+)/ ? $1 : 0 ) < 8 ? "$ver, older than 8.0"
+        :                                     '';
     warn <<"EOW" if $client;
 
 **********************************************************************
@@ -36,7 +36,8 @@ EOW
 
 my %WriteMakefileArgs = (
     "ABSTRACT" => "NicTool API reference server",
-    "AUTHOR"   => "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
+    "AUTHOR"   =>
+        "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
     "CONFIGURE_REQUIRES" => { "ExtUtils::MakeMaker" => 0 },
     "DISTNAME"           => "NicToolServer",
     "EXE_FILES"          => [],

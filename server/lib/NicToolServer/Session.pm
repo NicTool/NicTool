@@ -63,11 +63,8 @@ sub verify_login {
         );
 
     $self->maybe_upgrade_password_hash(
-        $user->{nt_user_id},
-        $data->{username},
-        $pass_attempt,
-        $user->{password},
-        $user->{pass_salt},
+        $user->{nt_user_id}, $data->{username}, $pass_attempt,
+        $user->{password},   $user->{pass_salt},
     );
 
     $self->clean_user_data;
@@ -292,7 +289,7 @@ sub timeout_sessions {
         next if $s->{nt_user_session} =~ /\A3\$/;    # v3 expires its own
         my $sess_id = $s->{nt_user_session_id};
 
-        $self->_delete_session($sess_id);    # dead session
+        $self->_delete_session($sess_id);            # dead session
 
         next if !defined $s->{nt_user_id};
 

@@ -85,10 +85,11 @@ sub new_user {
         }
 
         $self->insert_row( 'nt_perm', { %$data, nt_group_id => 0, nt_user_id => $insertid },
-            'nt_group_id', 'nt_user_id', @permcols ) or do {
+            'nt_group_id', 'nt_user_id', @permcols )
+            or do {
             $error{error_code} = 600;
             $error{error_msg}  = $dbh->errstr;
-        };
+            };
     }
 
     $self->log_user( $data, 'added' );
@@ -289,10 +290,10 @@ sub get_group_users {
     my $sortby     = $self->format_sort_conditions( $data, \%field_map, "nt_user.username" );
 
     my @group_list =
-        $data->{include_subgroups}
+          $data->{include_subgroups}
         ? $self->group_with_subgroup_ids( $data->{nt_group_id} )
         : $data->{nt_group_id};
-    @group_list = @{ $self->sanitize_int_list(\@group_list) };
+    @group_list = @{ $self->sanitize_int_list( \@group_list ) };
     return $self->error_response( 503, 'invalid group list' ) if !@group_list;
 
     my ( $group_in_sql, $group_in_params ) =
@@ -300,13 +301,13 @@ sub get_group_users {
 
     my $r_data = { 'error_code' => 200, 'error_msg' => 'OK', list => [] };
 
-        my $sql = "SELECT COUNT(*) AS count FROM nt_user
+    my $sql = "SELECT COUNT(*) AS count FROM nt_user
     INNER JOIN nt_group ON nt_user.nt_group_id = nt_group.nt_group_id
     WHERE nt_user.deleted=0
             AND $group_in_sql"
         . $self->and_conditions_sql($conditions);
 
-        my $c = $self->exec_query( $sql, $group_in_params )
+    my $c = $self->exec_query( $sql, $group_in_params )
         or return $self->error_response( 600, $self->{dbh}->errstr );
 
     $r_data->{total} = $c->[0]->{count};
@@ -437,8 +438,7 @@ sub get_user_global_log {
     my $sql = "SELECT COUNT(*) AS count FROM nt_user_global_log, nt_user
     WHERE nt_user_global_log.nt_user_id = nt_user.nt_user_id
         AND nt_user.nt_user_id = "
-        . $dbh->quote( $data->{nt_user_id} ) . " "
-        . $self->and_conditions_sql($conditions);
+        . $dbh->quote( $data->{nt_user_id} ) . " " . $self->and_conditions_sql($conditions);
 
     my $c = $self->exec_query($sql);
     $r_data->{total} = $c->[0]->{count};
@@ -516,6 +516,7 @@ sub valid_password {
 
         # Check for PBKDF2 password
         if ($salt) {
+
             # v3 stores hashes self-describing as "iterations$hexHash" and
             # upgrades shared rows on login; honor the stored cost so either
             # stack can authenticate the same account. Cap mirrors v3's.
@@ -562,8 +563,9 @@ sub maybe_upgrade_password_hash {
     return if $NicToolServer::ldap_only;
     return if defined $salt && length $salt && $salt ne 'ldap_only';
 
-    my $is_sha1_legacy  = defined $db_pass && $db_pass =~ /\A[0-9a-f]{40}\z/;
-    my $is_plain_legacy = ( !defined $salt || $salt eq q{} ) && defined $db_pass && $attempt eq $db_pass;
+    my $is_sha1_legacy = defined $db_pass && $db_pass =~ /\A[0-9a-f]{40}\z/;
+    my $is_plain_legacy =
+        ( !defined $salt || $salt eq q{} ) && defined $db_pass && $attempt eq $db_pass;
     return if !( $is_sha1_legacy || $is_plain_legacy );
 
     my $new_salt = $self->_get_salt();

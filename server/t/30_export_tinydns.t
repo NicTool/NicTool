@@ -112,6 +112,7 @@ sub test_zr_spf {
 }
 
 sub test_zr_txt {
+
     # plain short TXT
     cmp_ok(
         $tinydns->zr_txt(

@@ -95,7 +95,8 @@ sub get_group_users {
 sub get_user_global_log {
     my ( $self, $data ) = @_;
 
-    $self->search_params_sanity_check( $data, qw(timestamp title action object target description) );
+    $self->search_params_sanity_check( $data,
+        qw(timestamp title action object target description) );
     return $self->throw_sanity_error if $self->{errors};
     return $self->SUPER::get_user_global_log($data);
 }

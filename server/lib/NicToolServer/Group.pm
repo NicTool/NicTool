@@ -144,7 +144,9 @@ sub edit_group {
 
     if (@permcols) {
         my @s = map( "$_ = " . $dbh->quote( $data->{$_} ), @permcols );
-        $sql = "UPDATE nt_perm SET " . join( ',', @s )
+        $sql =
+              "UPDATE nt_perm SET "
+            . join( ',', @s )
             . " WHERE nt_group_id=? AND (nt_user_id IS NULL OR nt_user_id = 0)";
         $self->exec_query( $sql, $data->{nt_group_id} )
             or return $self->error_response( 505, $dbh->errstr );
@@ -307,7 +309,8 @@ sub get_group_subgroups {
         sub_groups => {
             timefield   => 0,
             quicksearch => 0,
-            field       => '(SELECT COUNT(*) FROM nt_group sg WHERE sg.parent_group_id = nt_group.nt_group_id AND sg.deleted = 0)'
+            field       =>
+                '(SELECT COUNT(*) FROM nt_group sg WHERE sg.parent_group_id = nt_group.nt_group_id AND sg.deleted = 0)'
         },
     );
 
@@ -318,18 +321,18 @@ sub get_group_subgroups {
     if ( $data->{include_subgroups} ) {
         push @group_list, @{ $self->get_subgroup_ids( $data->{start_group_id} ) };
     }
-        @group_list = @{ $self->sanitize_int_list(\@group_list) };
-        return $self->error_response( 503, 'invalid group list' ) if !@group_list;
+    @group_list = @{ $self->sanitize_int_list( \@group_list ) };
+    return $self->error_response( 503, 'invalid group list' ) if !@group_list;
 
     my $r_data = { error_code => 200, error_msg => 'OK', groups => [] };
 
-        my ( $group_in_sql, $group_in_params ) =
-                $self->sql_in_clause( 'parent_group_id', \@group_list );
-    my $sql          = "SELECT COUNT(*) AS count FROM nt_group
+    my ( $group_in_sql, $group_in_params ) =
+        $self->sql_in_clause( 'parent_group_id', \@group_list );
+    my $sql = "SELECT COUNT(*) AS count FROM nt_group
     WHERE deleted=0 AND $group_in_sql";
     $sql .= $self->and_conditions_sql($conditions);
 
-        my $c = $self->exec_query( $sql, $group_in_params );
+    my $c = $self->exec_query( $sql, $group_in_params );
     $r_data->{total} = $c->[0]->{count};
 
     $self->set_paging_vars( $data, $r_data );
@@ -338,13 +341,13 @@ sub get_group_subgroups {
 
     return $r_data if $r_data->{total} == 0;
 
-        my ( $limit_sql, $limit_params ) = $self->sql_limit_clause($r_data);
+    my ( $limit_sql, $limit_params ) = $self->sql_limit_clause($r_data);
     $sql = "SELECT nt_group.* FROM nt_group
     WHERE deleted=0 AND $group_in_sql";
     $sql .= $self->and_conditions_sql($conditions);
     $sql .= $self->order_by_sql($sortby);
-        $sql .= $limit_sql;
-        my $group_rows = $self->exec_query( $sql, [ @$group_in_params, @$limit_params ] );
+    $sql .= $limit_sql;
+    my $group_rows = $self->exec_query( $sql, [ @$group_in_params, @$limit_params ] );
 
     return { error_code => '600', error_msg => $self->{dbh}->errstr }
         if !$group_rows;
@@ -378,11 +381,11 @@ sub get_global_application_log {
 
     my %field_map = (
         $self->global_log_field_map,
-        user => { timefield => 0, quicksearch => 1, field => 'nt_user.username' },
+        user       => { timefield => 0, quicksearch => 1, field => 'nt_user.username' },
         group_name => {
             timefield   => 0,
             quicksearch => 0,
-            field       => '(SELECT g.name FROM nt_group g WHERE g.nt_group_id = nt_user.nt_group_id)'
+            field => '(SELECT g.name FROM nt_group g WHERE g.nt_group_id = nt_user.nt_group_id)'
         },
     );
 
@@ -391,7 +394,7 @@ sub get_global_application_log {
         $self->format_sort_conditions( $data, \%field_map, "nt_user_global_log.timestamp DESC" );
 
     my @group_list =
-        $data->{include_subgroups}
+          $data->{include_subgroups}
         ? $self->group_with_subgroup_ids( $data->{nt_group_id} )
         : $data->{nt_group_id};
 

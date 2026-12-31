@@ -48,7 +48,8 @@ unless ($test_gid) {
 
 # a test_group that was there already may be a plain group: give it what the tests need
 my ($linked) = $dbh->selectrow_array(
-    "SELECT COUNT(*) FROM nt_group_subgroups WHERE nt_group_id = 1 AND nt_subgroup_id = ?", undef, $test_gid );
+    "SELECT COUNT(*) FROM nt_group_subgroups WHERE nt_group_id = 1 AND nt_subgroup_id = ?",
+    undef, $test_gid );
 $dbh->do( "INSERT INTO nt_group_subgroups VALUES (1,?,1000)", undef, $test_gid ) unless $linked;
 my ($perm_exists) = $dbh->selectrow_array(
     "SELECT COUNT(*) FROM nt_perm WHERE nt_group_id = ? AND nt_user_id IS NULL AND deleted = 0",
@@ -71,8 +72,10 @@ my ($user_exists) = $dbh->selectrow_array(
     undef, $test_gid );
 
 if ($user_exists) {
-    $dbh->do( "UPDATE nt_user SET password = ?, pass_salt = ? WHERE username = 'nictest' AND nt_group_id = ?",
-        undef, $pass_hash, $salt, $test_gid );
+    $dbh->do(
+        "UPDATE nt_user SET password = ?, pass_salt = ? WHERE username = 'nictest' AND nt_group_id = ?",
+        undef, $pass_hash, $salt, $test_gid
+    );
     print "Updated test user 'nictest' password.\n";
 }
 else {

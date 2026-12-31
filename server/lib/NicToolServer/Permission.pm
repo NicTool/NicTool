@@ -68,8 +68,8 @@ sub delegate_fields_select_as {
 sub get_group_permissions {
     my ( $self, $data ) = @_;
 
-    my $gid   = $data->{nt_group_id};
-    my $sql   = "SELECT * FROM nt_perm WHERE deleted != 1 AND nt_group_id = ?"
+    my $gid = $data->{nt_group_id};
+    my $sql = "SELECT * FROM nt_perm WHERE deleted != 1 AND nt_group_id = ?"
         . " AND (nt_user_id IS NULL OR nt_user_id = 0)";
     my $perms = $self->exec_query( $sql, $gid )
         or return $self->error_response( 505, $self->{dbh}->errstr );

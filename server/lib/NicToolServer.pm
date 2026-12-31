@@ -1731,6 +1731,7 @@ sub get_advanced_search_conditions {
         my $ucopt = uc( $data->{$option} );
 
         if ( $field_map->{ $data->{$field} }->{timefield} ) {
+
             # the word options have no meaning for a time; they match it exactly
             my $op = $ucopt =~ /^(?:EQUALS|CONTAINS|STARTS|ENDS)/ ? '=' : $data->{$option};
             $cond .= "$op UNIX_TIMESTAMP( $qv )";
@@ -1766,12 +1767,13 @@ sub get_advanced_search_conditions {
 
 sub global_log_field_map {
     return (
-        timestamp   => { timefield => 1, quicksearch => 0, field => 'nt_user_global_log.timestamp' },
-        title       => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.title' },
-        action      => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.action' },
-        object      => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.object' },
-        target      => { timefield => 0, quicksearch => 0, field => 'nt_user_global_log.target_name' },
-        description => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.description' },
+        timestamp => { timefield => 1, quicksearch => 0, field => 'nt_user_global_log.timestamp' },
+        title     => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.title' },
+        action    => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.action' },
+        object    => { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.object' },
+        target => { timefield => 0, quicksearch => 0, field => 'nt_user_global_log.target_name' },
+        description =>
+            { timefield => 0, quicksearch => 1, field => 'nt_user_global_log.description' },
     );
 }
 

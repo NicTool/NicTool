@@ -6,7 +6,8 @@ use ExtUtils::MakeMaker 6.30;
 
 my %WriteMakefileArgs = (
     "ABSTRACT" => "A client framework for interaction with a NicToolServer via SOAP or XML-RPC.",
-    "AUTHOR"   => "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
+    "AUTHOR"   =>
+        "Matt Simerson <msimerson\@cpan.org>, Damon Edwards, Abraham Ingersoll, Greg Schueler",
     "BUILD_REQUIRES" => {
         "English"    => 0,
         "Test"       => 0,

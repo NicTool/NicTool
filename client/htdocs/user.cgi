@@ -220,13 +220,11 @@ sub display_properties {
    <table class="fat">
     <tr class="light_grey_bg">
      <td class="nowrap">Username: </td> <td class="fat">]
-        . $nt_obj->esc( $duser->{'username'} )
-        . qq[</td>
+        . $nt_obj->esc( $duser->{'username'} ) . qq[</td>
     </tr>
     <tr class="light_grey_bg">
      <td class="nowrap">Email: </td> <td class="fat">]
-        . $nt_obj->esc( $duser->{'email'} )
-        . qq[</td>
+        . $nt_obj->esc( $duser->{'email'} ) . qq[</td>
     </tr>
    </table>
   </td>
@@ -234,13 +232,11 @@ sub display_properties {
    <table class="fat">
     <tr class="light_grey_bg">
      <td class="nowrap">First Name: </td> <td class="fat">]
-        . $nt_obj->esc( $duser->{'first_name'} )
-        . qq[</td>
+        . $nt_obj->esc( $duser->{'first_name'} ) . qq[</td>
     </tr>
     <tr class="light_grey_bg">
      <td class="nowrap">Last Name: </td> <td class="fat">]
-        . $nt_obj->esc( $duser->{'last_name'} )
-        . qq[</td>
+        . $nt_obj->esc( $duser->{'last_name'} ) . qq[</td>
     </tr>
    </table>
   </td>

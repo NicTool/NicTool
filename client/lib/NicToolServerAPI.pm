@@ -148,7 +148,7 @@ sub send_xml_rpc_request {
     $req->content_type('text/xml');
     $req->content($command);
 
-#$req->header("NicTool-protocol_version" => "$NicToolServerAPI::protocol_version");
+    #$req->header("NicTool-protocol_version" => "$NicToolServerAPI::protocol_version");
 
     #send request, evaluate response
     my $response = $ua->request($req);
