@@ -1,18 +1,15 @@
 
 2.45    2026.12.31
 
-* Updates & Changes
-    * no client changes; version matches NicToolServer 2.45, #390
+* no client changes
 
 2.44    2026.12.29
 
-* Updates & Changes
-    * no client changes; version matches NicToolServer 2.44, #386
+* no client changes
 
 2.43    2026.12.28
 
-* Updates & Changes
-    * nameserver: offer coredns and native only to keep a nameserver's own type, #382
+* nameserver: offer coredns and native only to keep a nameserver's own type, #382
 
 2.42    2026.10.17
 
