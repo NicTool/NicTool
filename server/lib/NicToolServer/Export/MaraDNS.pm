@@ -69,7 +69,7 @@ NicToolServer::Export::MaraDNS - exporting DNS data to MaraDNS servers
 
 =head1 VERSION
 
-version 2.44
+version 2.45
 
 =head1 AUTHOR
 

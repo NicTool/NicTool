@@ -75,7 +75,7 @@ NicToolServer::Export::Knot - exporting DNS data to Knot DNS
 
 =head1 VERSION
 
-version 2.44
+version 2.45
 
 =head1 SYNOPSIS
 

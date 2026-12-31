@@ -385,7 +385,7 @@ NicToolServer::Import::BIND - import BIND zone files into NicTool
 
 =head1 VERSION
 
-version 2.44
+version 2.45
 
 =head1 AUTHORS
 

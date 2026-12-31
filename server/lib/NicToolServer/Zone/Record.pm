@@ -429,7 +429,7 @@ NicToolServer::Zone::Record - manage DNS zone records
 
 =head1 VERSION
 
-version 2.44
+version 2.45
 
 =head1 SYNOPSIS
 
