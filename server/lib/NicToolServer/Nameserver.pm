@@ -307,12 +307,15 @@ sub new_nameserver {
 sub edit_nameserver {
     my ( $self, $data ) = @_;
 
-    my $dbh     = $self->{dbh};
+    my $dbh = $self->{dbh};
+
+    # moves go through move_nameservers, which checks the target group
     my @columns = grep { exists $data->{$_} }
-        qw/ nt_group_id nt_nameserver_id name ttl description address address6 remote_login
+        qw/ nt_nameserver_id name ttl description address address6 remote_login
         export_type_id logdir datadir export_interval export_serials /;
 
     my $prev_data = $self->find_nameserver( $data->{nt_nameserver_id} );
+    $data->{nt_group_id}    = $prev_data->{nt_group_id};
     $data->{export_serials} = $data->{export_serials} ? 1 : 0;
 
     my $sql =

@@ -196,6 +196,25 @@ sub test_new_user {
     sanity_error_ok( $res, qr/Passwords must match/ );
     delete_if_created($res);
 
+    # GHSA-2664-4gqq-mh56: an nt_user_id reached SQL unvalidated
+    bad_id_ok(
+        'nt_user_id',
+        sub {
+            my $res = $group1->new_user(
+                nt_user_id => shift,
+                username   => 'blah',
+                email      => 'blah@blah.com',
+                password   => 'something',
+                password2  => 'something'
+            );
+            delete_if_created($res);
+            return $res;
+        },
+        'abc',
+        '1 AND 0 OR (1=1)',
+        0
+    );
+
     ####################
     # create test users#
     ####################
@@ -261,6 +280,11 @@ sub test_edit_user {
     ####################
 
     bad_id_ok( 'nt_user_id', sub { $user1->edit_user( nt_user_id => shift ) } );
+
+    # a move is move_users' to check
+    noerrok( $nt_obj->edit_user( nt_user_id => $uid1, nt_group_id => $gid2 ) );
+    is( $nt_obj->get_user( nt_user_id => $uid1 )->get('nt_group_id'),
+        $gid1, 'edit_user leaves the group' );
 
     #username too small
     for my $username (qw/ bl l /) {

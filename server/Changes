@@ -1,5 +1,13 @@
 Revision history for NicToolServer
 
+Unreleased
+
+* Security
+    * new_user: refuse a non-numeric nt_user_id, which reached SQL unescaped, GHSA-2664-4gqq-mh56
+    * user and zone record uniqueness checks bind their ids as placeholders, GHSA-2664-4gqq-mh56
+    * edit_user, edit_zone, edit_nameserver: ignore nt_group_id; a user could move themselves to the root group
+    * edit_group: ignore parent_group_id, which bypassed permission checks
+
 2.44    2026.12.29
 
 * Security
